@@ -1,4 +1,4 @@
-"""Tiện ích dùng chung: phân quyền theo vai trò và bộ lọc template."""
+"""Các hàm dùng chung: kiểm tra vai trò, chọn lớp, định dạng tiền."""
 from decimal import Decimal
 from functools import wraps
 
@@ -11,10 +11,7 @@ from MainApp.models import Tre
 
 
 def yeu_cau_vai_tro(*ds_vai_tro):
-    """Decorator: bắt buộc đăng nhập và có một trong các vai trò cho phép.
-
-    Ví dụ: @yeu_cau_vai_tro(VaiTroEnum.GIAO_VIEN)
-    """
+    """Bắt phải đăng nhập và đúng vai trò mới vào được trang, vd @yeu_cau_vai_tro(VaiTroEnum.GIAO_VIEN)."""
     def decorator(view):
         @wraps(view)
         @login_required
@@ -28,7 +25,7 @@ def yeu_cau_vai_tro(*ds_vai_tro):
 
 
 def ds_lop_duoc_phep():
-    """Giáo viên chỉ làm việc với các lớp mình phụ trách; quản trị viên xem mọi lớp."""
+    """Giáo viên chỉ thấy lớp mình phụ trách, quản trị viên thấy hết."""
     ds_lop = dao.lay_danh_sach_lop()
     if current_user.vai_tro == VaiTroEnum.GIAO_VIEN:
         ds_lop = [l for l in ds_lop if l.giao_vien_id == current_user.id]
@@ -36,7 +33,7 @@ def ds_lop_duoc_phep():
 
 
 def chon_lop(ds_lop, lop_id):
-    """Lấy lớp theo id trong danh sách được phép; không có thì lấy lớp đầu tiên."""
+    """Lấy lớp theo id, không có thì lấy lớp đầu tiên."""
     return next((l for l in ds_lop if l.id == lop_id), ds_lop[0] if ds_lop else None)
 
 
@@ -49,7 +46,7 @@ def kiem_tra_tre_thuoc_lop(tre_id, ds_lop):
 
 @app.template_filter("so")
 def dinh_dang_so(so) -> str:
-    """Định dạng số kiểu Việt Nam: 1500000 -> '1.500.000', 37.50 -> '37,5'."""
+    """1500000 thành 1.500.000, 37.50 thành 37,5"""
     so = Decimal(str(so or 0))
     chuoi = f"{so:,.0f}" if so == so.to_integral_value() else f"{so:,.2f}".rstrip("0")
     return chuoi.replace(",", "X").replace(".", ",").replace("X", ".")
@@ -57,5 +54,5 @@ def dinh_dang_so(so) -> str:
 
 @app.template_filter("tien")
 def dinh_dang_tien(so) -> str:
-    """1500000 -> '1.500.000đ'"""
+    """1500000 thành 1.500.000đ"""
     return dinh_dang_so(so) + "đ"

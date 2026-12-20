@@ -7,8 +7,7 @@ from flask_sqlalchemy import SQLAlchemy
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "dev-secret-key-quan-li-nha-tre")
 
-# Kết nối MySQL qua pymysql (theo slide). Có thể đổi bằng biến môi trường DATABASE_URI,
-# ví dụ khi chạy test sẽ trỏ sang CSDL riêng tredb_test.
+# Kết nối MySQL, khi chạy test thì đổi DATABASE_URI sang tredb_test
 app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv(
     "DATABASE_URI", "mysql+pymysql://root:1234@localhost/tredb?charset=utf8mb4"
 )

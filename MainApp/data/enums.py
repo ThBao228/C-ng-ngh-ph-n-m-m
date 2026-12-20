@@ -1,8 +1,4 @@
-"""Các kiểu liệt kê (enum) dùng chung.
-
-- Tên (NAM, NU, ...) được lưu xuống CSDL (cột ENUM của MySQL).
-- Giá trị ("Nam", "Nữ", ...) dùng để hiển thị trên giao diện.
-"""
+"""Các enum dùng chung. Tên (NAM, NU...) lưu xuống CSDL, giá trị ("Nam", "Nữ"...) để hiển thị."""
 from enum import Enum as PyEnum
 
 
@@ -27,11 +23,7 @@ class HinhThucThanhToan(str, PyEnum):
 
 
 class MaQuyDinh(str, PyEnum):
-    """Mã các quy định mà code nghiệp vụ đang dùng.
-
-    Bảng quy_dinh lưu theo dạng (mã, giá trị) nên muốn thêm quy định mới
-    chỉ cần thêm 1 dòng dữ liệu, KHÔNG phải sửa cấu trúc bảng.
-    """
+    """Mã các quy định trong bảng quy_dinh."""
     HOC_PHI_CO_BAN = "HOC_PHI_CO_BAN"
     TIEN_AN_NGAY = "TIEN_AN_NGAY"
     SI_SO_TOI_DA = "SI_SO_TOI_DA"

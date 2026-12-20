@@ -2,7 +2,7 @@
 {% block title %}Danh sách trẻ{% endblock %}
 
 {% macro form_tre(tre=None, data=None) %}
-  {# Dùng chung cho form Thêm và Sửa: tre = trẻ đang sửa, data = dữ liệu form vừa nhập #}
+  {# form dùng chung cho thêm và sửa trẻ #}
   {% set v = data or {} %}
   <div class="col-md-4">
     <label class="form-label">Họ tên trẻ *</label>

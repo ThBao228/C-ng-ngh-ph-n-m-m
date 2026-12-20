@@ -1,4 +1,4 @@
-"""UC_6: Thống kê – báo cáo (sĩ số, tổng thu theo tháng, tỷ lệ nam/nữ bằng Chart.js)."""
+"""UC_6: Thống kê sĩ số, tổng thu theo tháng, tỷ lệ nam/nữ."""
 from datetime import date
 
 from flask import Blueprint, flash, render_template, request
@@ -17,7 +17,7 @@ def thong_ke():
     today = date.today()
     thang = request.args.get("thang", type=int) or today.month
     nam = request.args.get("nam", type=int) or today.year
-    lop_id = request.args.get("lop_id", type=int)  # None = toàn trường (biểu đồ nam/nữ)
+    lop_id = request.args.get("lop_id", type=int)  # không chọn lớp thì thống kê cả trường
 
     try:
         si_so = DANH_SACH_BAO_CAO["si_so"].tao_bao_cao(thang, nam)

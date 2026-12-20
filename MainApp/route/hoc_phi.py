@@ -1,4 +1,4 @@
-"""UC_4: Thu học phí & xuất hoá đơn."""
+"""UC_4: Thu học phí và xuất hoá đơn."""
 from datetime import date
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
@@ -60,7 +60,7 @@ def thu_hoc_phi():
 @hoc_phi_bp.route("/hoa-don/<int:hoa_don_id>")
 @yeu_cau_vai_tro(VaiTroEnum.GIAO_VIEN, VaiTroEnum.QUAN_TRI_VIEN)
 def xem_hoa_don(hoa_don_id):
-    """Trang hoá đơn để in (Ctrl+P)."""
+    """Trang xem và in hoá đơn."""
     hoa_don = db.session.get(HoaDon, hoa_don_id) or abort(404)
     if current_user.vai_tro == VaiTroEnum.GIAO_VIEN:
         try:

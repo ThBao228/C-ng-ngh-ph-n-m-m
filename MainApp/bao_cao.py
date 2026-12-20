@@ -1,7 +1,6 @@
-"""Các báo cáo thống kê – cài đặt theo interface IBaoCao trong sơ đồ lớp.
+"""Các lớp thống kê, cài theo interface IBaoCao trong sơ đồ lớp.
 
-Muốn thêm báo cáo mới: viết 1 lớp kế thừa IBaoCao rồi thêm vào DANH_SACH_BAO_CAO.
-Route / giao diện không cần sửa logic (nguyên lý mở rộng – đóng sửa đổi).
+Muốn thêm báo cáo mới thì viết thêm 1 lớp kế thừa IBaoCao rồi thêm vào DANH_SACH_BAO_CAO.
 """
 from abc import ABC, abstractmethod
 

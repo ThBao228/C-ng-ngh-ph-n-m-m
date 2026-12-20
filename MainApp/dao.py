@@ -1,7 +1,6 @@
-"""Tầng xử lý nghiệp vụ (DAO). Route chỉ đọc form rồi gọi các hàm ở đây.
+"""Xử lý nghiệp vụ. Route đọc dữ liệu từ form rồi gọi các hàm ở đây.
 
-Quy ước: dữ liệu sai nghiệp vụ -> raise ValueError(thông báo tiếng Việt),
-route bắt lỗi và flash thông báo cho người dùng.
+Dữ liệu không hợp lệ thì raise ValueError kèm thông báo, route sẽ bắt lỗi và flash ra màn hình.
 """
 import calendar
 import json
@@ -24,7 +23,7 @@ FEATURES_PATH = BASE_DIR / "data" / "features.json"
 SDT_HOP_LE = re.compile(r"^0\d{9}$")  # 10 chữ số, bắt đầu bằng 0
 TUOI_TOI_DA = 6                        # trẻ mầm non: dưới 6 tuổi
 
-# Giá trị mặc định (theo đề) – dùng khi CSDL chưa có dòng quy định tương ứng.
+# Giá trị mặc định theo đề, dùng khi trong CSDL chưa có quy định đó
 QUY_DINH_MAC_DINH = {
     MaQuyDinh.HOC_PHI_CO_BAN: ("Học phí cơ bản / tháng", Decimal("1500000"), "đồng"),
     MaQuyDinh.TIEN_AN_NGAY: ("Tiền ăn bán trú / ngày", Decimal("25000"), "đồng"),
@@ -32,8 +31,7 @@ QUY_DINH_MAC_DINH = {
     MaQuyDinh.NGUONG_SOT: ("Ngưỡng nhiệt độ cảnh báo sốt", Decimal("37.5"), "°C"),
 }
 
-# Ràng buộc giá trị hợp lệ của từng quy định: (nhỏ nhất, lớn nhất, bắt buộc số nguyên).
-# Thêm quy định mới chỉ cần thêm 1 dòng ở đây + 1 dòng dữ liệu.
+# Khoảng giá trị cho phép của từng quy định: (nhỏ nhất, lớn nhất, có phải số nguyên không)
 RANG_BUOC_QUY_DINH = {
     MaQuyDinh.HOC_PHI_CO_BAN: (Decimal("1000"), Decimal("100000000"), True),
     MaQuyDinh.TIEN_AN_NGAY: (Decimal("1000"), Decimal("1000000"), True),
@@ -42,9 +40,7 @@ RANG_BUOC_QUY_DINH = {
 }
 
 
-# =====================================================================
-# QUY ĐỊNH (dùng chung)
-# =====================================================================
+# Quy định
 def lay_gia_tri_quy_dinh(ma: MaQuyDinh) -> Decimal:
     qd = QuyDinh.query.filter_by(ma_quy_dinh=ma.value).first()
     return Decimal(qd.gia_tri) if qd else QUY_DINH_MAC_DINH[ma][1]
@@ -72,11 +68,9 @@ def _chuyen_so(gia_tri, ten: str) -> Decimal:
     return so
 
 
-# =====================================================================
-# UC_1: ĐĂNG NHẬP
-# =====================================================================
+# UC_1: Đăng nhập
 def uc1_dang_nhap(ten_dang_nhap: str, mat_khau: str):
-    """Trả về tài khoản nếu đúng thông tin và đang hoạt động, ngược lại raise ValueError."""
+    """Đúng tên đăng nhập, mật khẩu và tài khoản còn hoạt động thì trả về tài khoản."""
     ten_dang_nhap = (ten_dang_nhap or "").strip()
     if not ten_dang_nhap or not mat_khau:
         raise ValueError("Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.")
@@ -92,9 +86,7 @@ def lay_tai_khoan(tai_khoan_id: int):
     return db.session.get(TaiKhoan, tai_khoan_id)
 
 
-# =====================================================================
-# UC_2: LẬP DANH SÁCH TRẺ
-# =====================================================================
+# UC_2: Lập danh sách trẻ
 def lay_danh_sach_lop():
     return Lop.query.order_by(Lop.id).all()
 
@@ -127,7 +119,7 @@ def _tinh_tuoi(ngay_sinh: date, hom_nay: date) -> int:
 
 
 def _kiem_tra_thong_tin_tre(ho_ten, ngay_sinh, gioi_tinh, ten_phu_huynh, sdt_phu_huynh, dia_chi_phu_huynh):
-    """Kiểm tra & chuẩn hoá dữ liệu nhập của trẻ. Trả về dict đã làm sạch."""
+    """Kiểm tra thông tin trẻ nhập vào, trả về dict đã bỏ khoảng trắng thừa."""
     ho_ten = (ho_ten or "").strip()
     ten_phu_huynh = (ten_phu_huynh or "").strip()
     sdt = (sdt_phu_huynh or "").strip().replace(" ", "")
@@ -168,7 +160,7 @@ def uc2_them_tre(lop_id: int, ho_ten: str, ngay_sinh: date, gioi_tinh: GioiTinh,
     du_lieu = _kiem_tra_thong_tin_tre(ho_ten, ngay_sinh, gioi_tinh, ten_phu_huynh,
                                       sdt_phu_huynh, dia_chi_phu_huynh)
 
-    # Trùng số điện thoại phụ huynh -> hỏi giáo viên có muốn tiếp tục không (anh/chị em ruột).
+    # Trùng SĐT phụ huynh thì hỏi lại giáo viên (có thể là anh chị em ruột)
     tre_trung = Tre.query.filter_by(sdt_phu_huynh=du_lieu["sdt_phu_huynh"],
                                     trang_thai=TrangThaiTre.DANG_HOC).first()
     if tre_trung and not bo_qua_canh_bao_trung:
@@ -197,7 +189,7 @@ def uc2_sua_tre(tre_id: int, ho_ten: str, ngay_sinh: date, gioi_tinh: GioiTinh,
 
 
 def uc2_xoa_tre(tre_id: int):
-    """Xoá mềm: chuyển trạng thái Đã nghỉ, giữ lại hoá đơn và hồ sơ sức khoẻ."""
+    """Không xoá hẳn, chỉ chuyển sang Đã nghỉ để còn giữ hoá đơn và hồ sơ sức khoẻ."""
     tre = db.session.get(Tre, tre_id)
     if not tre or tre.trang_thai != TrangThaiTre.DANG_HOC:
         raise ValueError("Không tìm thấy trẻ.")
@@ -221,9 +213,7 @@ def uc2_chuyen_lop(tre_id: int, lop_moi_id: int):
     return tre
 
 
-# =====================================================================
-# UC_3: GHI NHẬN SỨC KHOẺ HẰNG NGÀY
-# =====================================================================
+# UC_3: Ghi nhận sức khoẻ
 def uc3_ghi_nhan_suc_khoe(tre_id: int, can_nang, nhiet_do, ghi_chu: str = "",
                           ngay_ghi_nhan: date | None = None):
     tre = db.session.get(Tre, tre_id)
@@ -246,7 +236,7 @@ def uc3_ghi_nhan_suc_khoe(tre_id: int, can_nang, nhiet_do, ghi_chu: str = "",
 
     canh_bao_sot = nd > lay_gia_tri_quy_dinh(MaQuyDinh.NGUONG_SOT)
 
-    # Đã có bản ghi trong ngày -> cập nhật, không tạo bản ghi thứ 2.
+    # Hôm nay ghi rồi thì cập nhật lại bản ghi cũ
     ban_ghi = HoSoSucKhoe.query.filter_by(tre_id=tre_id, ngay_ghi_nhan=ngay).first()
     la_cap_nhat = ban_ghi is not None
     if not ban_ghi:
@@ -268,7 +258,7 @@ def uc3_ghi_nhan_suc_khoe(tre_id: int, can_nang, nhiet_do, ghi_chu: str = "",
 
 
 def uc3_danh_sach_suc_khoe(lop_id: int, ngay: date):
-    """Danh sách trẻ đang học của lớp kèm bản ghi sức khoẻ trong ngày (1 truy vấn, outer join)."""
+    """Lấy trẻ đang học của lớp kèm sức khoẻ trong ngày (trẻ chưa ghi thì ho_so là None)."""
     rows = (db.session.query(Tre, HoSoSucKhoe)
             .outerjoin(HoSoSucKhoe, (HoSoSucKhoe.tre_id == Tre.id) & (HoSoSucKhoe.ngay_ghi_nhan == ngay))
             .filter(Tre.lop_id == lop_id, Tre.trang_thai == TrangThaiTre.DANG_HOC)
@@ -276,12 +266,9 @@ def uc3_danh_sach_suc_khoe(lop_id: int, ngay: date):
     return [{"tre": tre, "ho_so": hs} for tre, hs in rows]
 
 
-# =====================================================================
-# UC_4: THU HỌC PHÍ & XUẤT HOÁ ĐƠN
-# =====================================================================
+# UC_4: Thu học phí
 def tinh_khoan_thu_thang(co_an_ban_tru: bool, so_ngay_an: int, thang: int, nam: int) -> dict:
-    """Công thức tính tiền đặt ở MỘT chỗ: tổng = học phí + đơn giá ăn x số ngày.
-    Sau này thêm ưu đãi / phụ phí chỉ cần sửa hàm này."""
+    """Tổng tiền = học phí + đơn giá ăn * số ngày ăn."""
     hoc_phi = lay_gia_tri_quy_dinh(MaQuyDinh.HOC_PHI_CO_BAN)
     don_gia_an = lay_gia_tri_quy_dinh(MaQuyDinh.TIEN_AN_NGAY)
 
@@ -336,15 +323,13 @@ def uc4_thu_hoc_phi(tre_id: int, giao_vien_id: int, thang: int, nam: int, co_an_
     db.session.add(hoa_don)
     try:
         db.session.commit()
-    except IntegrityError:  # 2 người thu cùng lúc -> ràng buộc UNIQUE ở CSDL chặn lại
+    except IntegrityError:  # trường hợp 2 người thu cùng lúc, UNIQUE trong CSDL sẽ chặn
         db.session.rollback()
         raise ValueError(f"Trẻ đã đóng học phí tháng {thang}/{nam}.")
     return hoa_don
 
 
-# =====================================================================
-# UC_5: TRA CỨU TRẺ ĐÃ / CHƯA ĐÓNG HỌC PHÍ
-# =====================================================================
+# UC_5: Tra cứu học phí
 def uc5_tra_cuu_hoc_phi(thang: int, nam: int, lop_id: int | None = None,
                         da_dong: bool | None = None, kw: str | None = None):
     thang, nam = _kiem_tra_ky_thu(thang, nam)
@@ -377,9 +362,7 @@ def uc5_tra_cuu_hoc_phi(thang: int, nam: int, lop_id: int | None = None,
             "tong_da_thu": tong_da_thu, "tong_con_no": tong_con_no, "danh_sach": items}
 
 
-# =====================================================================
-# UC_6: THỐNG KÊ – các truy vấn GROUP BY (1 truy vấn / báo cáo, không N+1)
-# =====================================================================
+# UC_6: Thống kê
 def uc6_thong_ke_si_so():
     toi_da = lay_si_so_toi_da()
     rows = (db.session.query(Lop.id, Lop.ten_lop, func.count(Tre.id).label("hien_co"))
@@ -425,9 +408,7 @@ def uc6_thong_ke_ty_le_gioi_tinh(lop_id: int | None = None):
     }
 
 
-# =====================================================================
-# UC_7: THAY ĐỔI QUY ĐỊNH (có lưu lịch sử)
-# =====================================================================
+# UC_7: Thay đổi quy định
 def uc7_thay_doi_quy_dinh(ma_quy_dinh: str, gia_tri_moi, quan_tri_vien_id: int):
     try:
         ma = MaQuyDinh(ma_quy_dinh)
@@ -460,9 +441,7 @@ def uc7_thay_doi_quy_dinh(ma_quy_dinh: str, gia_tri_moi, quan_tri_vien_id: int):
     return {"quy_dinh": qd, "lich_su": lich_su}
 
 
-# =====================================================================
 # Trang chủ
-# =====================================================================
 def load_features(vai_tro: VaiTroEnum | None = None):
     with open(FEATURES_PATH, encoding="utf-8") as f:
         features = json.load(f)

@@ -1,7 +1,7 @@
 from flask import render_template
 from flask_login import current_user, login_required
 
-from MainApp import admin, app, dao, db, utils  # noqa: F401  (admin, utils: đăng ký trang quản trị & filter)
+from MainApp import admin, app, dao, db, utils  # import admin, utils để đăng ký trang quản trị và filter
 from MainApp.route.auth import auth_bp
 from MainApp.route.danh_sach_tre import danh_sach_tre_bp
 from MainApp.route.hoc_phi import hoc_phi_bp

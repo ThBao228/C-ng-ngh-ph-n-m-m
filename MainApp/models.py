@@ -1,10 +1,6 @@
-"""Các lớp model (ORM) – ánh xạ 1-1 với lược đồ CSDL trong báo cáo.
+"""Các bảng trong CSDL.
 
-Ghi chú chọn kiểu dữ liệu:
-- Tiền dùng Numeric(12, 2) (DECIMAL) để không bị sai số như FLOAT/DOUBLE.
-- Ngày dùng Date, thời điểm dùng DateTime.
-- Số điện thoại dùng String để giữ số 0 ở đầu.
-- Giá trị có tập cố định (giới tính, vai trò, ...) dùng Enum.
+Tiền dùng Numeric (DECIMAL) cho khỏi sai số như float, số điện thoại để String để giữ số 0 đầu.
 """
 from datetime import date, datetime
 from decimal import Decimal
@@ -17,16 +13,14 @@ from MainApp import app, db
 from MainApp.data.enums import GioiTinh, HinhThucThanhToan, TrangThaiTre, VaiTroEnum
 
 
-# ---------------------------------------------------------------------------
-# Tài khoản (kế thừa: GiaoVien, QuanTriVien)
-# ---------------------------------------------------------------------------
+# Tài khoản, GiaoVien và QuanTriVien kế thừa TaiKhoan
 class TaiKhoan(db.Model, UserMixin):
     __tablename__ = "tai_khoan"
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     ho_ten = db.Column(db.String(100), nullable=False)
     ten_dang_nhap = db.Column(db.String(50), unique=True, nullable=False)
-    mat_khau = db.Column(db.String(255), nullable=False)  # chỉ lưu chuỗi đã băm
+    mat_khau = db.Column(db.String(255), nullable=False)  # lưu mật khẩu đã băm
     vai_tro = db.Column(db.Enum(VaiTroEnum), nullable=False)
     dang_hoat_dong = db.Column(db.Boolean, default=True, nullable=False)
 
@@ -70,12 +64,9 @@ class QuanTriVien(TaiKhoan):
     __mapper_args__ = {"polymorphic_identity": VaiTroEnum.QUAN_TRI_VIEN}
 
 
-# ---------------------------------------------------------------------------
-# Lớp – Trẻ – Hồ sơ sức khoẻ
-# ---------------------------------------------------------------------------
+# Lớp, trẻ, sức khoẻ
 class Lop(db.Model):
-    """Lớp học. Sĩ số tối đa KHÔNG lưu ở đây mà lấy từ quy định SI_SO_TOI_DA
-    (một nguồn dữ liệu duy nhất, quản trị viên đổi 1 lần áp dụng cho mọi lớp)."""
+    """Lớp học. Sĩ số tối đa lấy từ quy định SI_SO_TOI_DA, áp dụng chung cho mọi lớp."""
     __tablename__ = "lop"
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
@@ -90,7 +81,7 @@ class Lop(db.Model):
 
 
 class Tre(db.Model):
-    """Hồ sơ trẻ (thông tin phụ huynh lưu trực tiếp trên trẻ như biểu mẫu của đề)."""
+    """Thông tin trẻ, thông tin phụ huynh lưu luôn ở đây."""
     __tablename__ = "tre"
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
@@ -104,12 +95,12 @@ class Tre(db.Model):
     trang_thai = db.Column(db.Enum(TrangThaiTre), nullable=False, default=TrangThaiTre.DANG_HOC)
     lop_id = db.Column(db.Integer, db.ForeignKey("lop.id"), nullable=False)
 
-    # Xoá trẻ = chuyển trạng thái DA_NGHI (xoá mềm) nên hồ sơ sức khoẻ & hoá đơn vẫn còn.
+    # Xoá trẻ chỉ đổi trạng thái sang DA_NGHI nên sức khoẻ và hoá đơn vẫn còn
     ds_suc_khoe = db.relationship("HoSoSucKhoe", backref="tre", lazy=True, cascade="all, delete-orphan")
     ds_hoa_don = db.relationship("HoaDon", backref="tre", lazy=True)
 
     __table_args__ = (
-        # Truy vấn hay dùng nhất: "trẻ đang học của lớp X"
+        # hay lọc trẻ đang học theo lớp
         Index("ix_tre_lop_trang_thai", "lop_id", "trang_thai"),
     )
 
@@ -118,7 +109,7 @@ class Tre(db.Model):
 
 
 class HoSoSucKhoe(db.Model):
-    """Ghi nhận sức khoẻ: mỗi trẻ tối đa 1 bản ghi / ngày (UC_3)."""
+    """Sức khoẻ hằng ngày, mỗi trẻ 1 bản ghi một ngày."""
     __tablename__ = "ho_so_suc_khoe"
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
@@ -136,12 +127,9 @@ class HoSoSucKhoe(db.Model):
     )
 
 
-# ---------------------------------------------------------------------------
-# Quy định & lịch sử thay đổi (UC_7)
-# ---------------------------------------------------------------------------
+# Quy định và lịch sử thay đổi
 class QuyDinh(db.Model):
-    """Mỗi dòng là 1 tham số quy định (mã – giá trị).
-    Thêm quy định mới = thêm dòng, không cần ALTER TABLE."""
+    """Mỗi dòng là một quy định (mã, giá trị)."""
     __tablename__ = "quy_dinh"
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
@@ -162,7 +150,7 @@ class QuyDinh(db.Model):
 
 
 class LichSuQuyDinh(db.Model):
-    """Lưu vết: ai đổi, lúc nào, giá trị cũ -> mới."""
+    """Lịch sử đổi quy định: ai đổi, lúc nào, giá trị cũ và mới."""
     __tablename__ = "lich_su_quy_dinh"
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
@@ -173,15 +161,11 @@ class LichSuQuyDinh(db.Model):
     thoi_gian_doi = db.Column(db.DateTime, nullable=False, default=datetime.now)
 
 
-# ---------------------------------------------------------------------------
-# Hoá đơn học phí (UC_4)
-# ---------------------------------------------------------------------------
+# Hoá đơn học phí
 class HoaDon(db.Model):
-    """Hoá đơn học phí tháng của 1 trẻ.
+    """Hoá đơn học phí 1 tháng của trẻ. Có hoá đơn nghĩa là tháng đó đã đóng.
 
-    Đơn giá học phí và tiền ăn được CHỤP LẠI tại thời điểm thu, nên khi quản trị
-    viên đổi quy định thì các hoá đơn cũ vẫn giữ đúng số tiền đã thu.
-    Có hoá đơn = trẻ đã đóng học phí tháng đó.
+    Lưu lại học phí và đơn giá ăn lúc thu, để sau này đổi quy định thì hoá đơn cũ không bị đổi theo.
     """
     __tablename__ = "hoa_don"
 
@@ -202,7 +186,7 @@ class HoaDon(db.Model):
     hinh_thuc_thanh_toan = db.Column(db.Enum(HinhThucThanhToan), nullable=False)
 
     __table_args__ = (
-        # Mỗi trẻ chỉ có 1 hoá đơn / tháng -> chặn thu trùng ngay ở tầng CSDL
+        # mỗi trẻ chỉ có 1 hoá đơn mỗi tháng
         UniqueConstraint("tre_id", "thang", "nam", name="uq_hoa_don_tre_thang_nam"),
         Index("ix_hoa_don_thang_nam", "nam", "thang"),
         CheckConstraint("thang BETWEEN 1 AND 12", name="ck_hd_thang_hop_le"),

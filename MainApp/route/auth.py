@@ -1,4 +1,4 @@
-"""UC_1: Đăng nhập / đăng xuất."""
+"""UC_1: Đăng nhập, đăng xuất."""
 from urllib.parse import urlparse
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
@@ -25,7 +25,7 @@ def dang_nhap():
             login_user(tk)
             flash(f"Đăng nhập thành công. Xin chào {tk.ho_ten} ({tk.vai_tro.value})!", "success")
             tiep = request.args.get("next")
-            # chỉ cho chuyển về đường dẫn nội bộ (tránh open redirect)
+            # chỉ chuyển về link trong trang mình
             if tiep and not urlparse(tiep).netloc and tiep.startswith("/"):
                 return redirect(tiep)
             return redirect(url_for("index"))

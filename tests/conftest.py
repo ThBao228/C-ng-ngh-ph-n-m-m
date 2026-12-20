@@ -1,23 +1,19 @@
-"""Cấu hình chung cho test.
-
-Test chạy trên CSDL MySQL RIÊNG `tredb_test` (không đụng dữ liệu thật trong `tredb`).
-Mỗi test được tạo lại bảng từ đầu nên các test độc lập với nhau.
-"""
+"""Cấu hình test. Test chạy trên CSDL tredb_test, mỗi test tạo lại bảng từ đầu."""
 import os
 from datetime import date, timedelta
 
-# Phải đặt biến môi trường TRƯỚC khi import MainApp
+# phải đặt trước khi import MainApp
 os.environ["DATABASE_URI"] = os.getenv(
     "TEST_DATABASE_URI", "mysql+pymysql://root:1234@localhost/tredb_test?charset=utf8mb4"
 )
 
-import pytest  # noqa: E402
+import pytest
 
-from MainApp import db  # noqa: E402
-from MainApp.data.enums import GioiTinh  # noqa: E402
-from MainApp.index import app as flask_app  # noqa: E402
-from MainApp.models import GiaoVien, Lop, QuanTriVien  # noqa: E402
-from MainApp.seed import tao_du_lieu_mau  # noqa: E402
+from MainApp import db
+from MainApp.data.enums import GioiTinh
+from MainApp.index import app as flask_app
+from MainApp.models import GiaoVien, Lop, QuanTriVien
+from MainApp.seed import tao_du_lieu_mau
 
 
 @pytest.fixture(scope="session")
@@ -29,7 +25,7 @@ def app():
 
 @pytest.fixture(autouse=True)
 def csdl(app):
-    """Mỗi test: xoá bảng, tạo lại, thêm tài khoản + quy định + 3 lớp (chưa có trẻ)."""
+    """Trước mỗi test: tạo lại bảng, thêm tài khoản, quy định và 3 lớp (chưa có trẻ)."""
     with app.app_context():
         db.session.remove()
         db.drop_all()
@@ -71,7 +67,7 @@ def lop_la():
 
 
 def thong_tin_tre(stt=1, **ghi_de):
-    """Dữ liệu 1 trẻ hợp lệ (SĐT khác nhau theo stt)."""
+    """Thông tin 1 trẻ hợp lệ, mỗi stt một SĐT khác nhau."""
     du_lieu = {
         "ho_ten": f"Bé Thử {stt}",
         "ngay_sinh": date.today() - timedelta(days=3 * 365),

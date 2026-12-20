@@ -1,4 +1,4 @@
-// Tính tạm tổng tiền trên form thu học phí (server vẫn tính lại khi lưu).
+// Tính tạm tổng tiền trên form thu học phí, lúc lưu server sẽ tính lại
 document.addEventListener("DOMContentLoaded", function () {
     const form = document.getElementById("formThu");
     if (!form) return;

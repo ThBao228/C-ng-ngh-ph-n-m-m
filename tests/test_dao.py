@@ -1,4 +1,4 @@
-"""Kiểm thử nghiệp vụ (tầng dao) – mỗi test ứng với 1 luồng trong đặc tả use case."""
+"""Test các hàm nghiệp vụ trong dao.py theo từng use case."""
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -20,7 +20,7 @@ def them_tre(lop, stt=1, **ghi_de):
     return kq["tre"]
 
 
-# ---------------------------------------------------------------- UC_1
+# UC_1
 class TestDangNhap:
     def test_dung_thong_tin(self):
         assert dao.uc1_dang_nhap("gv1", "123456").ten_dang_nhap == "gv1"
@@ -40,7 +40,7 @@ class TestDangNhap:
             dao.uc1_dang_nhap("gv1", "123456")
 
 
-# ---------------------------------------------------------------- UC_2
+# UC_2
 class TestLapDanhSachTre:
     def test_them_tre_thanh_cong(self, lop_mam):
         tre = them_tre(lop_mam)
@@ -133,7 +133,7 @@ class TestLapDanhSachTre:
             dao.uc2_chuyen_lop(tre.id, lop_mam.id)
 
 
-# ---------------------------------------------------------------- UC_3
+# UC_3
 class TestSucKhoe:
     def test_ghi_nhan_binh_thuong(self, lop_mam):
         tre = them_tre(lop_mam)
@@ -186,15 +186,15 @@ class TestSucKhoe:
             db.session.commit()
         db.session.rollback()
 
-    def test_rang_buoc_csdl_check_nhiet_do(self, lop_mam):  # MySQL báo lỗi CHECK bằng OperationalError
+    def test_rang_buoc_csdl_check_nhiet_do(self, lop_mam):  # lỗi CHECK của MySQL là OperationalError
         tre = them_tre(lop_mam)
         db.session.add(HoSoSucKhoe(tre_id=tre.id, can_nang=15, nhiet_do=50))
-        with pytest.raises(DBAPIError):  # CHECK constraint của MySQL
+        with pytest.raises(DBAPIError):
             db.session.commit()
         db.session.rollback()
 
 
-# ---------------------------------------------------------------- UC_4
+# UC_4
 class TestThuHocPhi:
     def test_khong_an_ban_tru(self, lop_mam, gv1):
         tre = them_tre(lop_mam)
@@ -251,7 +251,7 @@ class TestThuHocPhi:
         db.session.rollback()
 
 
-# ---------------------------------------------------------------- UC_5
+# UC_5
 class TestTraCuuHocPhi:
     def test_loc_da_dong_chua_dong(self, lop_mam, lop_choi, gv1):
         t1 = them_tre(lop_mam, 1, ho_ten="An")
@@ -277,7 +277,7 @@ class TestTraCuuHocPhi:
         assert kq["tong_so_tre"] == 0 and kq["danh_sach"] == []
 
 
-# ---------------------------------------------------------------- UC_6
+# UC_6
 class TestThongKe:
     def test_si_so_tung_lop(self, lop_mam):
         for i in range(3):
@@ -321,7 +321,7 @@ class TestThongKe:
         assert kq["cong_no"]["tong_so_tre"] == 1
 
 
-# ---------------------------------------------------------------- UC_7
+# UC_7
 class TestThayDoiQuyDinh:
     def test_doi_hoc_phi_hoa_don_cu_giu_gia_hoa_don_moi_dung_gia_moi(self, lop_mam, gv1, qtv):
         tre = them_tre(lop_mam)

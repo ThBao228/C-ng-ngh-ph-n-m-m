@@ -1,4 +1,4 @@
-"""Kiểm thử qua giao diện web (Flask test client): đăng nhập, phân quyền, các form chính."""
+"""Test qua các trang web: đăng nhập, phân quyền và các form."""
 from datetime import date, timedelta
 
 import pytest
@@ -22,7 +22,7 @@ def html(resp):
     return resp.get_data(as_text=True)
 
 
-# ---------------------------------------------------------------- Đăng nhập & phân quyền
+# Đăng nhập & phân quyền
 class TestDangNhapPhanQuyen:
     @pytest.mark.parametrize("url", ["/", "/thong-ke/"] + TRANG_GIAO_VIEN + TRANG_QUAN_TRI[:1])
     def test_chua_dang_nhap_chuyen_ve_login(self, client, url):
@@ -75,7 +75,7 @@ class TestDangNhapPhanQuyen:
         assert "Mầm 1" in trang and f'<option value="{lop_la.id}"' not in trang
 
 
-# ---------------------------------------------------------------- UC_2
+# UC_2
 class TestDanhSachTreWeb:
     def test_them_tre(self, client, lop_mam):
         dang_nhap(client, "gv1")
@@ -126,7 +126,7 @@ class TestDanhSachTreWeb:
         assert tre.trang_thai.name == "DANG_HOC"
 
 
-# ---------------------------------------------------------------- UC_3
+# UC_3
 class TestSucKhoeWeb:
     def test_ghi_nhan_va_canh_bao_sot(self, client, lop_mam):
         tre = dao.uc2_them_tre(lop_mam.id, **thong_tin_tre(1))["tre"]
@@ -150,7 +150,7 @@ class TestSucKhoeWeb:
         assert "Ngày không hợp lệ" in html(client.get("/suc-khoe/?ngay=abc"))
 
 
-# ---------------------------------------------------------------- UC_4
+# UC_4
 class TestHocPhiWeb:
     def test_thu_hoc_phi_va_xem_hoa_don(self, client, lop_mam, gv1):
         tre = dao.uc2_them_tre(lop_mam.id, **thong_tin_tre(1))["tre"]
@@ -186,7 +186,7 @@ class TestHocPhiWeb:
         assert client.get("/hoc-phi/hoa-don/99999").status_code == 404
 
 
-# ---------------------------------------------------------------- UC_5 & UC_6
+# UC_5 & UC_6
 class TestTraCuuThongKeWeb:
     def test_tra_cuu(self, client, lop_mam, gv1):
         t1 = dao.uc2_them_tre(lop_mam.id, **thong_tin_tre(1, ho_ten="Bé Đã Đóng"))["tre"]
@@ -204,10 +204,10 @@ class TestTraCuuThongKeWeb:
         dang_nhap(client, "admin")
         trang = html(client.get(f"/thong-ke/?thang=5&nam=2026&lop_id={lop_mam.id}"))
         assert "chart.js" in trang.lower() and "bieuDoGioiTinh" in trang and "Sĩ số từng lớp" in trang
-        assert client.get("/thong-ke/?thang=99").status_code == 200  # tháng sai -> báo lỗi, không crash
+        assert client.get("/thong-ke/?thang=99").status_code == 200  # tháng sai thì báo lỗi chứ không bị lỗi trang
 
 
-# ---------------------------------------------------------------- UC_7
+# UC_7
 class TestQuyDinhWeb:
     def test_doi_quy_dinh(self, client):
         dang_nhap(client, "admin")
@@ -232,7 +232,7 @@ class TestQuyDinhWeb:
 
 
 def test_seed_day_du_chay_duoc():
-    """Dữ liệu mẫu đầy đủ (dùng khi demo) phải tạo được mà không vi phạm ràng buộc."""
+    """Dữ liệu mẫu phải tạo được, không vi phạm ràng buộc nào."""
     from MainApp.seed import tao_du_lieu_mau
     db.drop_all()
     db.create_all()

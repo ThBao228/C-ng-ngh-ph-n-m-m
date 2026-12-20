@@ -1,12 +1,9 @@
 """Tạo bảng và dữ liệu mẫu.
 
-Chạy:  python -m MainApp.seed          (tạo bảng nếu chưa có, thêm dữ liệu nếu CSDL trống)
-       python -m MainApp.seed --reset  (XOÁ toàn bộ bảng rồi tạo lại từ đầu)
+python -m MainApp.seed          tạo bảng, nếu CSDL trống thì thêm dữ liệu mẫu
+python -m MainApp.seed --reset  xoá hết bảng rồi tạo lại
 
-Tài khoản mẫu (mật khẩu đều là 123456):
-  admin  – Quản trị viên
-  gv1    – Giáo viên phụ trách lớp Mầm 1, Chồi 1
-  gv2    – Giáo viên phụ trách lớp Lá 1
+Tài khoản (mật khẩu 123456): admin, gv1 (lớp Mầm 1, Chồi 1), gv2 (lớp Lá 1)
 """
 import sys
 from datetime import date, timedelta
@@ -49,7 +46,7 @@ def _ngay_sinh(so_thang_tuoi: int) -> date:
 
 
 def tao_du_lieu_mau(co_du_lieu_nghiep_vu: bool = True):
-    """Thêm tài khoản, quy định, lớp, trẻ (+ sức khoẻ, hoá đơn mẫu). Giả định CSDL đang trống."""
+    """Thêm tài khoản, quy định, lớp, trẻ, sức khoẻ và hoá đơn mẫu (CSDL phải đang trống)."""
     qtv = QuanTriVien(ho_ten="Quản Trị Viên", ten_dang_nhap="admin", chuc_vu="Hiệu trưởng")
     gv1 = GiaoVien(ho_ten="Nguyễn Thị Lan", ten_dang_nhap="gv1", so_dien_thoai="0909000001", email="gv1@nhatre.vn")
     gv2 = GiaoVien(ho_ten="Trần Thị Hoa", ten_dang_nhap="gv2", so_dien_thoai="0909000002", email="gv2@nhatre.vn")
@@ -81,12 +78,12 @@ def tao_du_lieu_mau(co_du_lieu_nghiep_vu: bool = True):
     db.session.add_all(ds_tre)
     db.session.commit()
 
-    # Sức khoẻ hôm nay cho lớp Mầm 1 (1 bé sốt để thấy cảnh báo)
+    # sức khoẻ hôm nay của lớp Mầm 1, cho 1 bé bị sốt
     for i, tre in enumerate(ds_tre[:4]):
         dao.uc3_ghi_nhan_suc_khoe(tre.id, Decimal("13.5") + i, Decimal("38.2") if i == 1 else Decimal("36.8"),
                                   "Sốt nhẹ" if i == 1 else "Bình thường")
 
-    # Hoá đơn: tháng trước – tất cả trẻ đã đóng; tháng này – mỗi lớp còn vài trẻ chưa đóng
+    # tháng trước đóng đủ, tháng này mỗi lớp còn vài bé chưa đóng
     hom_nay = date.today()
     thang_truoc = (hom_nay.replace(day=1) - timedelta(days=1))
     for i, tre in enumerate(ds_tre):
@@ -111,5 +108,5 @@ def khoi_tao(reset: bool = False):
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")  # để console Windows in được tiếng Việt
+    sys.stdout.reconfigure(encoding="utf-8")  # để in tiếng Việt trên cmd Windows
     khoi_tao(reset="--reset" in sys.argv)

@@ -1,4 +1,4 @@
-"""Trang quản trị bằng Flask-Admin (theo slide) – chỉ quản trị viên truy cập được."""
+"""Trang quản trị dùng Flask-Admin, chỉ quản trị viên mới vào được."""
 from flask import flash, redirect, url_for
 from flask_admin import Admin, AdminIndexView, BaseView, expose
 from flask_admin.contrib.sqla import ModelView
@@ -66,7 +66,7 @@ class GiaoVienView(QuanTriModelView):
 
 
 class ChiXemView(QuanTriModelView):
-    """Chỉ xem – quy định phải đổi qua chức năng UC_7 để có lưu lịch sử."""
+    """Chỉ cho xem, muốn đổi quy định thì vào trang Thay đổi quy định để còn lưu lịch sử."""
     can_create = can_edit = can_delete = False
 
 
@@ -84,7 +84,7 @@ class LichSuQuyDinhView(ChiXemView):
 
 
 class LienKetView(BaseView):
-    """Liên kết nhanh tới trang thay đổi quy định / về trang chủ."""
+    """Link sang trang thay đổi quy định và về trang chủ."""
 
     def __init__(self, ten, endpoint_dich, **kwargs):
         self.endpoint_dich = endpoint_dich

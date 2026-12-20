@@ -11,7 +11,7 @@ danh_sach_tre_bp = Blueprint("danh_sach_tre", __name__, url_prefix="/danh-sach-t
 
 
 def _doc_form_tre(form):
-    """Đọc dữ liệu trẻ từ form; ngày sinh / giới tính sai định dạng -> ValueError."""
+    """Đọc thông tin trẻ từ form."""
     try:
         ngay_sinh = datetime.strptime(form.get("ngay_sinh", ""), "%Y-%m-%d").date()
     except ValueError:
