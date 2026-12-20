@@ -7,4 +7,4 @@ venv/
 .idea/workspace.xml
 .idea/shelf/
 ~$*.docx
-docs/python-flask.pdf
+docs/
