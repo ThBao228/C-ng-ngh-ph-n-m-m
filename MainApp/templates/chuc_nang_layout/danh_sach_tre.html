@@ -1,298 +1,189 @@
 {% extends 'layout/base.html' %}
-{% block content %}
-  <div class="container py-4">
-    <!-- Header -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-      <div>
-        <h2 class="mb-0">Danh sách trẻ</h2>
-        <small class="text-muted">
-          Lớp: <strong>{{ lop.ten_lop if lop else 'Chưa chọn' }}</strong>
-          · Sĩ số: <strong>{{ si_so_hien_tai }}/{{ si_so_toi_da }}</strong>
-        </small>
-      </div>
-      <a
-        href="{{ url_for('suc_khoe.ghi_nhan_suc_khoe', lop_id=lop.id if lop else None) }}"
-        class="btn btn-outline-primary"
-      >
-        Ghi nhận sức khoẻ (UC_3)
-      </a>
-    </div>
+{% block title %}Danh sách trẻ{% endblock %}
 
-    <!-- Flash messages -->
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}
-        {% for category, msg in messages %}
-          <div class="alert alert-{{ 'danger' if category == 'error' else category }}" role="alert">
-            {{ msg }}
-          </div>
-        {% endfor %}
-      {% endif %}
-    {% endwith %}
-
-    <!-- Cảnh báo trùng SĐT -->
-    {% if can_xac_nhan_trung and form_data %}
-      <div class="alert alert-warning shadow-sm">
-        <div class="fw-bold mb-2">
-          Phát hiện trùng số điện thoại phụ huynh ({{ form_data.sdt_phu_huynh }})!
-        </div>
-        <form method="POST" action="{{ url_for('danh_sach_tre.danh_sach_tre') }}" class="d-inline">
-          <input type="hidden" name="lop_id" value="{{ lop.id if lop else '' }}">
-          <input type="hidden" name="ho_ten" value="{{ form_data.ho_ten }}">
-          <input type="hidden" name="ngay_sinh" value="{{ form_data.ngay_sinh }}">
-          <input type="hidden" name="gioi_tinh" value="{{ form_data.gioi_tinh }}">
-          <input type="hidden" name="ten_phu_huynh" value="{{ form_data.ten_phu_huynh }}">
-          <input type="hidden" name="sdt_phu_huynh" value="{{ form_data.sdt_phu_huynh }}">
-          <input type="hidden" name="dia_chi_phu_huynh" value="{{ form_data.dia_chi_phu_huynh }}">
-          <input type="hidden" name="bo_qua_canh_bao_trung" value="1">
-          <button type="submit" class="btn btn-sm btn-warning">Tiếp tục lưu</button>
-        </form>
-        <a
-          href="{{ url_for('danh_sach_tre.danh_sach_tre', lop_id=lop.id if lop else None) }}"
-          class="btn btn-sm btn-secondary ms-1"
-        >
-          Huỷ
-        </a>
-      </div>
-    {% endif %}
-
-    <!-- Bộ lọc lớp & từ khoá -->
-    <form method="GET" action="{{ url_for('danh_sach_tre.danh_sach_tre') }}" class="card card-body mb-3 shadow-sm">
-      <div class="row g-2 align-items-end">
-        <div class="col-md-4">
-          <label class="form-label fw-semibold">Chọn lớp</label>
-          <select name="lop_id" class="form-select">
-            {% for l in ds_lop %}
-              {% if lop and l.id == lop.id %}
-                <option value="{{ l.id }}" selected>{{ l.ten_lop }}</option>
-              {% else %}
-                <option value="{{ l.id }}">{{ l.ten_lop }}</option>
-              {% endif %}
-            {% endfor %}
-          </select>
-        </div>
-        <div class="col-md-5">
-          <label class="form-label fw-semibold">Tìm kiếm tên trẻ</label>
-          <input
-            type="text"
-            name="kw"
-            class="form-control"
-            placeholder="Nhập họ tên..."
-            value="{{ request.args.get('kw', '') }}"
-          >
-        </div>
-        <div class="col-md-3 d-grid">
-          <button type="submit" class="btn btn-primary">Tìm kiếm</button>
-        </div>
-      </div>
-    </form>
-
-    <!-- Form SỬA trẻ -->
-    {% if tre_dang_sua %}
-      <div class="card border-warning mb-3 shadow-sm">
-        <div class="card-header bg-warning-subtle d-flex justify-content-between align-items-center">
-          <strong>Sửa thông tin trẻ: {{ tre_dang_sua.ho_ten }}</strong>
-          <a
-            href="{{ url_for('danh_sach_tre.danh_sach_tre', lop_id=lop.id if lop else tre_dang_sua.lop_id) }}"
-            class="btn btn-sm btn-outline-secondary"
-          >
-            Đóng
-          </a>
-        </div>
-        <div class="card-body">
-          <form
-            method="POST"
-            action="{{ url_for('danh_sach_tre.sua_tre', tre_id=tre_dang_sua.id) }}"
-            class="row g-2"
-          >
-            <input type="hidden" name="lop_id" value="{{ lop.id if lop else tre_dang_sua.lop_id }}">
-
-            <div class="col-md-4">
-              <label class="form-label">Họ tên trẻ *</label>
-              <input
-                type="text"
-                name="ho_ten"
-                class="form-control"
-                value="{{ tre_dang_sua.ho_ten }}"
-                required
-              >
-            </div>
-
-            <div class="col-md-3">
-              <label class="form-label">Ngày sinh *</label>
-              <input
-                type="date"
-                name="ngay_sinh"
-                class="form-control"
-                value="{{ tre_dang_sua.ngay_sinh.isoformat() if tre_dang_sua.ngay_sinh else '' }}"
-                required
-              >
-            </div>
-
-            <div class="col-md-2">
-              <label class="form-label">Giới tính *</label>
-              <select name="gioi_tinh" class="form-select">
-                {% if tre_dang_sua.gioi_tinh and tre_dang_sua.gioi_tinh.name == 'NU' %}
-                  <option value="NAM">Nam</option>
-                  <option value="NU" selected>Nữ</option>
-                {% else %}
-                  <option value="NAM" selected>Nam</option>
-                  <option value="NU">Nữ</option>
-                {% endif %}
-              </select>
-            </div>
-
-            <div class="col-md-3">
-              <label class="form-label">SĐT phụ huynh *</label>
-              <input
-                type="text"
-                name="sdt_phu_huynh"
-                class="form-control"
-                value="{{ tre_dang_sua.sdt_phu_huynh }}"
-                required
-              >
-            </div>
-
-            <div class="col-md-5">
-              <label class="form-label">Tên phụ huynh *</label>
-              <input
-                type="text"
-                name="ten_phu_huynh"
-                class="form-control"
-                value="{{ tre_dang_sua.ten_phu_huynh }}"
-                required
-              >
-            </div>
-
-            <div class="col-md-5">
-              <label class="form-label">Địa chỉ phụ huynh</label>
-              <input
-                type="text"
-                name="dia_chi_phu_huynh"
-                class="form-control"
-                value="{{ tre_dang_sua.dia_chi_phu_huynh or '' }}"
-              >
-            </div>
-
-            <div class="col-md-2 d-flex align-items-end">
-              <button type="submit" class="btn btn-warning w-100">Cập nhật</button>
-            </div>
-          </form>
-        </div>
-      </div>
-    {% endif %}
-
-    <!-- Form THÊM trẻ -->
-    <details class="card mb-3 shadow-sm">
-      <summary class="card-header fw-semibold bg-white" style="cursor: pointer;">
-        + Thêm trẻ mới
-      </summary>
-      <div class="card-body">
-        {% if si_so_hien_tai >= si_so_toi_da %}
-          <div class="alert alert-danger mb-0">
-            Lớp đã đủ sĩ số tối đa ({{ si_so_toi_da }} trẻ), không thể thêm mới.
-          </div>
-        {% else %}
-          <form method="POST" action="{{ url_for('danh_sach_tre.danh_sach_tre') }}" class="row g-2">
-            <input type="hidden" name="lop_id" value="{{ lop.id if lop else '' }}">
-
-            <div class="col-md-4">
-              <label class="form-label">Họ tên trẻ *</label>
-              <input type="text" name="ho_ten" class="form-control" required>
-            </div>
-
-            <div class="col-md-3">
-              <label class="form-label">Ngày sinh *</label>
-              <input type="date" name="ngay_sinh" class="form-control" required>
-            </div>
-
-            <div class="col-md-2">
-              <label class="form-label">Giới tính *</label>
-              <select name="gioi_tinh" class="form-select">
-                <option value="NAM" selected>Nam</option>
-                <option value="NU">Nữ</option>
-              </select>
-            </div>
-
-            <div class="col-md-3">
-              <label class="form-label">SĐT phụ huynh *</label>
-              <input type="text" name="sdt_phu_huynh" class="form-control" required>
-            </div>
-
-            <div class="col-md-5">
-              <label class="form-label">Tên phụ huynh *</label>
-              <input type="text" name="ten_phu_huynh" class="form-control" required>
-            </div>
-
-            <div class="col-md-5">
-              <label class="form-label">Địa chỉ phụ huynh</label>
-              <input type="text" name="dia_chi_phu_huynh" class="form-control">
-            </div>
-
-            <div class="col-md-2 d-flex align-items-end">
-              <button type="submit" class="btn btn-success w-100">Lưu</button>
-            </div>
-          </form>
-        {% endif %}
-      </div>
-    </details>
-
-    <!-- Bảng danh sách trẻ -->
-    <div class="card shadow-sm">
-      <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-          <thead class="table-light">
-            <tr>
-              <th>STT</th>
-              <th>Họ tên trẻ</th>
-              <th>Ngày sinh</th>
-              <th>Giới tính</th>
-              <th>Phụ huynh</th>
-              <th>SĐT</th>
-              <th>Địa chỉ</th>
-              <th class="text-end" style="width: 150px;">Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for tre in ds_tre %}
-              <tr>
-                <td>{{ loop.index }}</td>
-                <td class="fw-semibold">{{ tre.ho_ten }}</td>
-                <td>{{ tre.ngay_sinh.strftime('%d/%m/%Y') if tre.ngay_sinh else '-' }}</td>
-                <td>
-                  {% if tre.gioi_tinh and tre.gioi_tinh.name == 'NU' %}
-                    Nữ
-                  {% else %}
-                    Nam
-                  {% endif %}
-                </td>
-                <td>{{ tre.ten_phu_huynh }}</td>
-                <td>{{ tre.sdt_phu_huynh }}</td>
-                <td>{{ tre.dia_chi_phu_huynh or '-' }}</td>
-                <td class="text-end">
-                  <a
-                    href="{{ url_for('danh_sach_tre.danh_sach_tre', lop_id=lop.id if lop else None, edit_id=tre.id) }}"
-                    class="btn btn-sm btn-warning"
-                  >
-                    Sửa
-                  </a>
-                  <form
-                    method="POST"
-                    action="{{ url_for('danh_sach_tre.xoa_tre', tre_id=tre.id) }}"
-                    class="d-inline"
-                  >
-                    <input type="hidden" name="lop_id" value="{{ lop.id if lop else '' }}">
-                    <button type="submit" class="btn btn-sm btn-danger">Xóa</button>
-                  </form>
-                </td>
-              </tr>
-            {% else %}
-              <tr>
-                <td colspan="8" class="text-center text-muted py-4">Không có trẻ nào trong lớp này.</td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
+{% macro form_tre(tre=None, data=None) %}
+  {# Dùng chung cho form Thêm và Sửa: tre = trẻ đang sửa, data = dữ liệu form vừa nhập #}
+  {% set v = data or {} %}
+  <div class="col-md-4">
+    <label class="form-label">Họ tên trẻ *</label>
+    <input type="text" name="ho_ten" class="form-control" maxlength="100" required
+           value="{{ tre.ho_ten if tre else v.get('ho_ten', '') }}">
+  </div>
+  <div class="col-md-3">
+    <label class="form-label">Ngày sinh *</label>
+    <input type="date" name="ngay_sinh" class="form-control" required max="{{ today }}"
+           value="{{ tre.ngay_sinh.isoformat() if tre else v.get('ngay_sinh', '') }}">
+  </div>
+  <div class="col-md-2">
+    <label class="form-label">Giới tính *</label>
+    {% set gt_chon = tre.gioi_tinh.name if tre else v.get('gioi_tinh', 'NAM') %}
+    <select name="gioi_tinh" class="form-select">
+      {% for gt in gioi_tinh_list %}
+        <option value="{{ gt.name }}" {{ 'selected' if gt.name == gt_chon }}>{{ gt.value }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-3">
+    <label class="form-label">SĐT phụ huynh *</label>
+    <input type="tel" name="sdt_phu_huynh" class="form-control" required pattern="0[0-9]{9}"
+           title="10 chữ số, bắt đầu bằng 0" value="{{ tre.sdt_phu_huynh if tre else v.get('sdt_phu_huynh', '') }}">
+  </div>
+  <div class="col-md-4">
+    <label class="form-label">Tên phụ huynh *</label>
+    <input type="text" name="ten_phu_huynh" class="form-control" maxlength="100" required
+           value="{{ tre.ten_phu_huynh if tre else v.get('ten_phu_huynh', '') }}">
+  </div>
+  <div class="col-md-4">
+    <label class="form-label">Địa chỉ</label>
+    <input type="text" name="dia_chi_phu_huynh" class="form-control" maxlength="200"
+           value="{{ tre.dia_chi_phu_huynh if tre else v.get('dia_chi_phu_huynh', '') }}">
+  </div>
+  <div class="col-md-2 d-flex align-items-end">
+    {% set ban_tru = tre.dang_ky_ban_tru if tre else v.get('dang_ky_ban_tru') == '1' %}
+    <div class="form-check mb-2">
+      <input class="form-check-input" type="checkbox" name="dang_ky_ban_tru" value="1" id="bt{{ tre.id if tre else 'moi' }}"
+             {{ 'checked' if ban_tru }}>
+      <label class="form-check-label" for="bt{{ tre.id if tre else 'moi' }}">Ăn bán trú</label>
     </div>
   </div>
+{% endmacro %}
+
+{% block content %}
+<div class="container py-3">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h2 class="mb-0">Danh sách trẻ</h2>
+      <small class="text-muted">
+        Lớp: <strong>{{ lop.ten_lop if lop else 'Chưa được phân công lớp' }}</strong>
+        · Sĩ số: <strong>{{ si_so_hien_tai }}/{{ si_so_toi_da }}</strong>
+      </small>
+    </div>
+    {% if lop %}
+      <a href="{{ url_for('suc_khoe.ghi_nhan_suc_khoe', lop_id=lop.id) }}" class="btn btn-outline-primary">Ghi nhận sức khoẻ</a>
+    {% endif %}
+  </div>
+
+  {% if can_xac_nhan_trung and form_data %}
+    <div class="alert alert-warning shadow-sm">
+      <div class="fw-bold mb-2">
+        Số điện thoại {{ form_data.sdt_phu_huynh }} đã được dùng cho bé <strong>{{ tre_trung.ho_ten }}</strong>
+        (phụ huynh {{ tre_trung.ten_phu_huynh }}, lớp {{ tre_trung.lop.ten_lop }}). Bạn có muốn tiếp tục lưu?
+      </div>
+      <form method="POST" action="{{ url_for('danh_sach_tre.danh_sach_tre') }}" class="d-inline">
+        {% for k, v in form_data.items() if k != 'bo_qua_canh_bao_trung' %}
+          <input type="hidden" name="{{ k }}" value="{{ v }}">
+        {% endfor %}
+        <input type="hidden" name="bo_qua_canh_bao_trung" value="1">
+        <button type="submit" class="btn btn-sm btn-warning">Tiếp tục lưu</button>
+      </form>
+      <a href="{{ url_for('danh_sach_tre.danh_sach_tre', lop_id=lop.id) }}" class="btn btn-sm btn-secondary ms-1">Huỷ</a>
+    </div>
+  {% endif %}
+
+  <form method="GET" action="{{ url_for('danh_sach_tre.danh_sach_tre') }}" class="card card-body mb-3 shadow-sm">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Lớp</label>
+        <select name="lop_id" class="form-select">
+          {% for l in ds_lop %}
+            <option value="{{ l.id }}" {{ 'selected' if lop and l.id == lop.id }}>{{ l.ten_lop }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label fw-semibold">Tìm kiếm</label>
+        <input type="text" name="kw" class="form-control" placeholder="Họ tên trẻ, tên phụ huynh hoặc số điện thoại..."
+               value="{{ kw }}">
+      </div>
+      <div class="col-md-3 d-grid">
+        <button type="submit" class="btn btn-primary">Tìm kiếm</button>
+      </div>
+    </div>
+  </form>
+
+  {% if tre_dang_sua %}
+    <div class="card border-warning mb-3 shadow-sm">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <strong>Sửa thông tin: {{ tre_dang_sua.ho_ten }}</strong>
+        <a href="{{ url_for('danh_sach_tre.danh_sach_tre', lop_id=lop.id) }}" class="btn btn-sm btn-outline-secondary">Đóng</a>
+      </div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('danh_sach_tre.sua_tre', tre_id=tre_dang_sua.id) }}" class="row g-2">
+          <input type="hidden" name="lop_id" value="{{ lop.id }}">
+          {{ form_tre(tre=tre_dang_sua) }}
+          <div class="col-12 text-end"><button type="submit" class="btn btn-warning">Cập nhật</button></div>
+        </form>
+        <hr>
+        <form method="POST" action="{{ url_for('danh_sach_tre.chuyen_lop', tre_id=tre_dang_sua.id) }}" class="row g-2 align-items-end">
+          <input type="hidden" name="lop_id" value="{{ lop.id }}">
+          <div class="col-md-4">
+            <label class="form-label">Chuyển sang lớp</label>
+            <select name="lop_moi_id" class="form-select">
+              {% for l in ds_lop_tat_ca if l.id != lop.id %}
+                <option value="{{ l.id }}">{{ l.ten_lop }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-2 d-grid"><button type="submit" class="btn btn-outline-primary">Chuyển lớp</button></div>
+        </form>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if lop %}
+  <details class="card mb-3 shadow-sm" {{ 'open' if can_xac_nhan_trung }}>
+    <summary class="card-header fw-semibold bg-white" style="cursor: pointer;">+ Thêm trẻ mới</summary>
+    <div class="card-body">
+      {% if si_so_hien_tai >= si_so_toi_da %}
+        <div class="alert alert-danger mb-0">Lớp đã đủ sĩ số tối đa ({{ si_so_toi_da }} trẻ), không thể thêm mới.</div>
+      {% else %}
+        <form method="POST" action="{{ url_for('danh_sach_tre.danh_sach_tre') }}" class="row g-2">
+          <input type="hidden" name="lop_id" value="{{ lop.id }}">
+          {{ form_tre(data=form_data) }}
+          <div class="col-12 text-end"><button type="submit" class="btn btn-success">Lưu</button></div>
+        </form>
+      {% endif %}
+    </div>
+  </details>
+  {% endif %}
+
+  <div class="card shadow-sm">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>STT</th><th>Họ tên trẻ</th><th>Ngày sinh</th><th>Giới tính</th>
+            <th>Phụ huynh</th><th>SĐT liên hệ</th><th>Bán trú</th><th class="text-end">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tre in ds_tre %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td class="fw-semibold">{{ tre.ho_ten }}</td>
+              <td>{{ tre.ngay_sinh.strftime('%d/%m/%Y') }}</td>
+              <td>{{ tre.gioi_tinh.value }}</td>
+              <td>{{ tre.ten_phu_huynh }}</td>
+              <td>{{ tre.sdt_phu_huynh }}</td>
+              <td>{{ '✔' if tre.dang_ky_ban_tru else '' }}</td>
+              <td class="text-end text-nowrap">
+                <a href="{{ url_for('danh_sach_tre.danh_sach_tre', lop_id=lop.id, edit_id=tre.id, kw=kw) }}"
+                   class="btn btn-sm btn-warning">Sửa</a>
+                <form method="POST" action="{{ url_for('danh_sach_tre.xoa_tre', tre_id=tre.id) }}" class="d-inline"
+                      onsubmit="return confirm('Xác nhận xoá bé {{ tre.ho_ten }} khỏi danh sách lớp?');">
+                  <input type="hidden" name="lop_id" value="{{ lop.id }}">
+                  <button type="submit" class="btn btn-sm btn-danger">Xoá</button>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="8" class="text-center text-muted py-4">
+              {{ 'Không tìm thấy trẻ phù hợp với từ khoá.' if kw else 'Lớp chưa có trẻ nào.' }}
+            </td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
 {% endblock %}

@@ -1,118 +1,72 @@
+"""UC_4: Thu học phí & xuất hoá đơn."""
 from datetime import date
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask_login import current_user
+
 from MainApp import dao, db
-from MainApp.data.enums import HinhThucThanhToan, TrangThaiTre
-from MainApp.models import GiaoVien, HoaDon, Lop, Tre
+from MainApp.data.enums import HinhThucThanhToan, MaQuyDinh, VaiTroEnum
+from MainApp.models import HoaDon
+from MainApp.utils import chon_lop, ds_lop_duoc_phep, kiem_tra_tre_thuoc_lop, yeu_cau_vai_tro
 
 hoc_phi_bp = Blueprint("hoc_phi", __name__, url_prefix="/hoc-phi")
 
 
 @hoc_phi_bp.route("/", methods=["GET", "POST"])
+@yeu_cau_vai_tro(VaiTroEnum.GIAO_VIEN)
 def thu_hoc_phi():
     today = date.today()
-    ds_lop = Lop.query.order_by(Lop.id.asc()).all()
-    ds_giao_vien = GiaoVien.query.order_by(GiaoVien.id.asc()).all()
-
-    lop_id = (
-        request.form.get("lop_id", type=int)
-        if request.method == "POST"
-        else request.args.get("lop_id", type=int)
-    )
-    if not lop_id and ds_lop:
-        lop_id = ds_lop[0].id
-
-    thang = (
-        request.form.get("thang", type=int)
-        if request.method == "POST"
-        else request.args.get("thang", type=int)
-    ) or today.month
-
-    nam = (
-        request.form.get("nam", type=int)
-        if request.method == "POST"
-        else request.args.get("nam", type=int)
-    ) or today.year
-
-    tre_id = (
-        request.form.get("tre_id", type=int)
-        if request.method == "POST"
-        else request.args.get("tre_id", type=int)
-    )
+    ds_lop = ds_lop_duoc_phep()
+    du_lieu = request.form if request.method == "POST" else request.args
+    lop = chon_lop(ds_lop, du_lieu.get("lop_id", type=int))
+    thang = du_lieu.get("thang", type=int) or today.month
+    nam = du_lieu.get("nam", type=int) or today.year
+    tre_id = du_lieu.get("tre_id", type=int)
 
     if request.method == "POST":
         try:
-            tre_id_post = int(request.form["tre_id"])
-            giao_vien_id = int(request.form["giao_vien_id"])
-            thang_post = int(request.form["thang"])
-            nam_post = int(request.form["nam"])
-            co_an_ban_tru = request.form.get("co_an_ban_tru") == "1"
-            so_ngay_an = int(request.form.get("so_ngay_an") or 0)
-            hinh_thuc = HinhThucThanhToan[request.form["hinh_thuc_thanh_toan"]]
-
+            kiem_tra_tre_thuoc_lop(tre_id, ds_lop)
+            try:
+                hinh_thuc = HinhThucThanhToan[request.form.get("hinh_thuc_thanh_toan", "")]
+            except KeyError:
+                raise ValueError("Hình thức thanh toán không hợp lệ.")
             hoa_don = dao.uc4_thu_hoc_phi(
-                tre_id=tre_id_post,
-                giao_vien_id=giao_vien_id,
-                thang=thang_post,
-                nam=nam_post,
-                co_an_ban_tru=co_an_ban_tru,
-                so_ngay_an=so_ngay_an,
-                hinh_thuc_thanh_toan=hinh_thuc,
-            )
-            flash(f"Đã xuất hóa đơn {hoa_don.ma_hoa_don}.", "success")
-            return redirect(
-                url_for(
-                    "hoc_phi.thu_hoc_phi",
-                    lop_id=lop_id,
-                    tre_id=tre_id_post,
-                    thang=thang_post,
-                    nam=nam_post,
-                    hoa_don_id=hoa_don.id,
-                )
-            )
-        except Exception as ex:
+                tre_id=tre_id, giao_vien_id=current_user.id, thang=thang, nam=nam,
+                co_an_ban_tru=request.form.get("co_an_ban_tru") == "1",
+                so_ngay_an=request.form.get("so_ngay_an", type=int) or 0,
+                hinh_thuc_thanh_toan=hinh_thuc)
+            flash(f"Đã thu tiền và xuất hoá đơn {hoa_don.ma_hoa_don}.", "success")
+            return redirect(url_for("hoc_phi.xem_hoa_don", hoa_don_id=hoa_don.id))
+        except ValueError as ex:
             db.session.rollback()
             flash(str(ex), "danger")
-            return redirect(
-                url_for(
-                    "hoc_phi.thu_hoc_phi",
-                    lop_id=lop_id,
-                    tre_id=tre_id,
-                    thang=thang,
-                    nam=nam,
-                )
-            )
+        return redirect(url_for("hoc_phi.thu_hoc_phi", lop_id=lop.id if lop else None,
+                                tre_id=tre_id, thang=thang, nam=nam))
 
-    lop = db.session.get(Lop, lop_id) if lop_id else None
-    ds_tre = (
-        Tre.query.filter_by(lop_id=lop.id, trang_thai=TrangThaiTre.DANG_HOC)
-        .order_by(Tre.ho_ten.asc())
-        .all()
-        if lop
-        else []
-    )
-    if not tre_id and ds_tre:
-        tre_id = ds_tre[0].id
+    ds_tre = dao.uc2_danh_sach_tre(lop.id)["danh_sach"] if lop else []
+    tre_chon = next((t for t in ds_tre if t.id == tre_id), ds_tre[0] if ds_tre else None)
+    if not (1 <= thang <= 12 and 2000 <= nam <= 2100):
+        flash("Kỳ thu không hợp lệ, đã chuyển về tháng hiện tại.", "warning")
+        thang, nam = today.month, today.year
+    hoa_don_thang = dao.lay_hoa_don(tre_chon.id, thang, nam) if tre_chon else None
 
-    tre_chon = db.session.get(Tre, tre_id) if tre_id else None
-    hoa_don_thang = (
-        HoaDon.query.filter_by(tre_id=tre_chon.id, thang=thang, nam=nam).first()
-        if tre_chon
-        else None
-    )
+    return render_template("chuc_nang_layout/hoc_phi.html", ds_lop=ds_lop, lop=lop, ds_tre=ds_tre,
+                           tre_chon=tre_chon, thang=thang, nam=nam, hoa_don_thang=hoa_don_thang,
+                           hinh_thuc_list=list(HinhThucThanhToan),
+                           hoc_phi=dao.lay_gia_tri_quy_dinh(MaQuyDinh.HOC_PHI_CO_BAN),
+                           don_gia_an=dao.lay_gia_tri_quy_dinh(MaQuyDinh.TIEN_AN_NGAY))
 
-    hoa_don_id = request.args.get("hoa_don_id", type=int)
-    hoa_don_xem = db.session.get(HoaDon, hoa_don_id) if hoa_don_id else hoa_don_thang
 
-    return render_template(
-        "chuc_nang_layout/hoc_phi.html",
-        ds_lop=ds_lop,
-        lop=lop,
-        ds_tre=ds_tre,
-        tre_chon=tre_chon,
-        ds_giao_vien=ds_giao_vien,
-        thang=thang,
-        nam=nam,
-        hoa_don_thang=hoa_don_thang,
-        hoa_don_xem=hoa_don_xem,
-        hinh_thuc_list=list(HinhThucThanhToan),
-    )
+@hoc_phi_bp.route("/hoa-don/<int:hoa_don_id>")
+@yeu_cau_vai_tro(VaiTroEnum.GIAO_VIEN, VaiTroEnum.QUAN_TRI_VIEN)
+def xem_hoa_don(hoa_don_id):
+    """Trang hoá đơn để in (Ctrl+P)."""
+    hoa_don = db.session.get(HoaDon, hoa_don_id) or abort(404)
+    if current_user.vai_tro == VaiTroEnum.GIAO_VIEN:
+        try:
+            kiem_tra_tre_thuoc_lop(hoa_don.tre_id, ds_lop_duoc_phep())
+        except ValueError:
+            # giáo viên vẫn xem được hoá đơn do chính mình lập
+            if hoa_don.giao_vien_id != current_user.id:
+                abort(403)
+    return render_template("chuc_nang_layout/hoa_don.html", hd=hoa_don)

@@ -3,30 +3,49 @@
     "id": 1,
     "name": "Lập danh sách trẻ",
     "image": "https://cdn-icons-png.flaticon.com/512/654/654116.png",
-    "endpoint": "danh_sach_tre.danh_sach_tre"
+    "endpoint": "danh_sach_tre.danh_sach_tre",
+    "roles": ["GIAO_VIEN"]
   },
   {
     "id": 2,
-    "name": "Ghi nhận sức khoẻ hàng ngày",
+    "name": "Ghi nhận sức khoẻ hằng ngày",
     "image": "https://cdn-icons-png.flaticon.com/512/4185/4185164.png",
-    "endpoint": "suc_khoe.ghi_nhan_suc_khoe"
+    "endpoint": "suc_khoe.ghi_nhan_suc_khoe",
+    "roles": ["GIAO_VIEN"]
   },
   {
     "id": 3,
     "name": "Thu học phí",
     "image": "https://cdn-icons-png.flaticon.com/512/1019/1019607.png",
-    "endpoint": "hoc_phi.thu_hoc_phi"
+    "endpoint": "hoc_phi.thu_hoc_phi",
+    "roles": ["GIAO_VIEN"]
   },
   {
     "id": 4,
     "name": "Tìm kiếm, lập danh sách trẻ đã đóng hoặc chưa đóng học phí",
     "image": "https://cdn-icons-png.flaticon.com/512/2910/2910791.png",
-    "endpoint": "tim_kiem_hoc_phi.tim_kiem_hoc_phi"
+    "endpoint": "tim_kiem_hoc_phi.tim_kiem_hoc_phi",
+    "roles": ["GIAO_VIEN"]
   },
   {
     "id": 5,
-    "name": "Thống kê",
+    "name": "Thống kê – báo cáo",
     "image": "https://cdn-icons-png.flaticon.com/512/1828/1828765.png",
-    "endpoint": "thong_ke.thong_ke"
+    "endpoint": "thong_ke.thong_ke",
+    "roles": ["GIAO_VIEN", "QUAN_TRI_VIEN"]
+  },
+  {
+    "id": 6,
+    "name": "Thay đổi quy định",
+    "image": "https://cdn-icons-png.flaticon.com/512/3524/3524659.png",
+    "endpoint": "quy_dinh.thay_doi_quy_dinh",
+    "roles": ["QUAN_TRI_VIEN"]
+  },
+  {
+    "id": 7,
+    "name": "Quản trị hệ thống (lớp, giáo viên)",
+    "image": "https://cdn-icons-png.flaticon.com/512/2206/2206368.png",
+    "endpoint": "admin.index",
+    "roles": ["QUAN_TRI_VIEN"]
   }
 ]

@@ -1,3 +1,114 @@
-{%extends 'layout/base.html'%}
-{%block content%}
-{%endblock%}
+{% extends 'layout/base.html' %}
+{% block title %}Thống kê – báo cáo{% endblock %}
+{% block content %}
+<div class="container py-3">
+  <h2 class="mb-3">Thống kê – báo cáo</h2>
+
+  <form method="GET" action="{{ url_for('thong_ke.thong_ke') }}" class="card card-body mb-3 shadow-sm">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">Tháng (tổng thu)</label>
+        <input type="number" name="thang" min="1" max="12" class="form-control" value="{{ thang }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">Năm</label>
+        <input type="number" name="nam" min="2000" max="2100" class="form-control" value="{{ nam }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Phạm vi biểu đồ nam/nữ</label>
+        <select name="lop_id" class="form-select">
+          <option value="">Toàn trường</option>
+          {% for l in ds_lop %}
+            <option value="{{ l.id }}" {{ 'selected' if lop_id == l.id }}>{{ l.ten_lop }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-grid"><button type="submit" class="btn btn-primary">Xem</button></div>
+    </div>
+  </form>
+
+  <div class="row g-3">
+    <!-- Sĩ số từng lớp -->
+    <div class="col-lg-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-header fw-semibold bg-white">Sĩ số từng lớp</div>
+        <div class="card-body">
+          {% if si_so %}
+          <table class="table table-sm mb-0">
+            <thead><tr><th>Lớp</th><th class="text-end">Hiện có</th><th class="text-end">Tối đa</th><th class="text-end">Còn trống</th></tr></thead>
+            <tbody>
+              {% for r in si_so %}
+                <tr><td>{{ r.ten_lop }}</td><td class="text-end">{{ r.hien_co }}</td><td class="text-end">{{ r.si_so_toi_da }}</td>
+                    <td class="text-end">{{ r.con_trong }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% else %}<p class="text-muted mb-0">Không có dữ liệu để thống kê.</p>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Biểu đồ nam/nữ -->
+    <div class="col-lg-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-header fw-semibold bg-white">Tỷ lệ học sinh nam / nữ</div>
+        <div class="card-body text-center">
+          {% if gioi_tinh.tong %}
+            <div style="max-width: 280px;" class="mx-auto"><canvas id="bieuDoGioiTinh"></canvas></div>
+            <p class="mt-2 mb-0">Nam: <strong>{{ gioi_tinh.nam.so_luong }}</strong> ({{ gioi_tinh.nam.ty_le }}%) ·
+              Nữ: <strong>{{ gioi_tinh.nu.so_luong }}</strong> ({{ gioi_tinh.nu.ty_le }}%)</p>
+          {% else %}<p class="text-muted mb-0">Không có dữ liệu để thống kê.</p>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Tổng thu theo tháng -->
+    <div class="col-12">
+      <div class="card shadow-sm">
+        <div class="card-header fw-semibold bg-white">Tổng thu tháng {{ thang }}/{{ nam }}</div>
+        <div class="card-body">
+          {% if doanh_thu.chi_tiet %}
+          <div class="row g-3 mb-3 text-center">
+            <div class="col-md-4"><div class="border rounded p-2">Học phí<div class="fs-5 fw-bold">{{ doanh_thu.tong_hoc_phi|tien }}</div></div></div>
+            <div class="col-md-4"><div class="border rounded p-2">Tiền ăn<div class="fs-5 fw-bold">{{ doanh_thu.tong_tien_an|tien }}</div></div></div>
+            <div class="col-md-4"><div class="border rounded p-2">Tổng thu ({{ doanh_thu.so_hoa_don }} hoá đơn)<div class="fs-5 fw-bold text-success">{{ doanh_thu.tong_thu|tien }}</div></div></div>
+          </div>
+          <table class="table table-sm mb-0">
+            <thead><tr><th>Lớp</th><th class="text-end">Số hoá đơn</th><th class="text-end">Học phí</th><th class="text-end">Tiền ăn</th><th class="text-end">Tổng</th></tr></thead>
+            <tbody>
+              {% for c in doanh_thu.chi_tiet %}
+                <tr><td>{{ c.ten_lop }}</td><td class="text-end">{{ c.so_hoa_don }}</td><td class="text-end">{{ c.tong_hoc_phi|tien }}</td>
+                    <td class="text-end">{{ c.tong_tien_an|tien }}</td><td class="text-end fw-semibold">{{ c.tong_thu|tien }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% else %}<p class="text-muted mb-0">Không có dữ liệu thu trong tháng {{ thang }}/{{ nam }}.</p>{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if gioi_tinh.tong %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  new Chart(document.getElementById("bieuDoGioiTinh"), {
+    type: "pie",
+    data: {
+      labels: ["Nam", "Nữ"],
+      datasets: [{ data: [{{ gioi_tinh.nam.so_luong }}, {{ gioi_tinh.nu.so_luong }}],
+                   backgroundColor: ["#0d6efd", "#d63384"] }]
+    },
+    options: {
+      plugins: {
+        tooltip: { callbacks: { label: (c) => {
+          const tong = c.dataset.data.reduce((a, b) => a + b, 0);
+          return `${c.label}: ${c.raw} trẻ (${(c.raw * 100 / tong).toFixed(1)}%)`;
+        } } }
+      }
+    }
+  });
+</script>
+{% endif %}
+{% endblock %}

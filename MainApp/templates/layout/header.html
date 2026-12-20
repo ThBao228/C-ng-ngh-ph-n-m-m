@@ -1,20 +1,37 @@
-<nav class="navbar navbar-expand-sm bg-dark navbar-dark">
+<nav class="navbar navbar-expand-md bg-dark navbar-dark no-print">
     <div class="container-fluid">
-        <a class="navbar-brand" href="/">QuanLiNhaTre</a>
-        <ul class="navbar-nav ms-auto">
-            <li class="nav-item dropdown">
-                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
-                   aria-expanded="false">
-                    <img src="https://cdn-icons-png.flaticon.com/512/9187/9187604.png" alt="Avatar Logo"
-                         style="width:40px;" class="rounded-pill">
-                </a>
-                <ul class="dropdown-menu dropdown-menu-end">
-                    <!--                    <li><a class="dropdown-item" href="#">Thông tin cá nhân</a></li>-->
-                    <!--                    <li><a class="dropdown-item" href="#">Đổi mật khẩu</a></li>-->
-                    <!--                    <li><hr class="dropdown-divider"></li>-->
-                    <li><a class="dropdown-item text-danger" href="#">Đăng xuất</a></li>
+        <a class="navbar-brand fw-bold" href="{{ url_for('index') }}">🏫 Quản lí nhà trẻ</a>
+        {% if current_user.is_authenticated %}
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuChinh"
+                    aria-controls="menuChinh" aria-expanded="false" aria-label="Mở menu">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="menuChinh">
+                <ul class="navbar-nav me-auto">
+                    {% if current_user.vai_tro.name == 'GIAO_VIEN' %}
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('danh_sach_tre.danh_sach_tre') }}">Danh sách trẻ</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('suc_khoe.ghi_nhan_suc_khoe') }}">Sức khoẻ</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('hoc_phi.thu_hoc_phi') }}">Thu học phí</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('tim_kiem_hoc_phi.tim_kiem_hoc_phi') }}">Tra cứu học phí</a></li>
+                    {% else %}
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('quy_dinh.thay_doi_quy_dinh') }}">Quy định</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.index') }}">Quản trị</a></li>
+                    {% endif %}
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('thong_ke.thong_ke') }}">Thống kê</a></li>
                 </ul>
-            </li>
-        </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
+                           aria-expanded="false">
+                            {{ current_user.ho_ten }}
+                            <span class="badge bg-info text-dark">{{ current_user.vai_tro.value }}</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item text-danger" href="{{ url_for('auth.dang_xuat') }}">Đăng xuất</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        {% endif %}
     </div>
 </nav>

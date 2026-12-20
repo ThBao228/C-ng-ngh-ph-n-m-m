@@ -1,3 +1,83 @@
-{%extends 'layout/base.html'%}
-{%block content%}
-{%endblock%}
+{% extends 'layout/base.html' %}
+{% block title %}Tra cứu học phí{% endblock %}
+{% block content %}
+<div class="container py-3">
+  <h2 class="mb-3">Danh sách trẻ đã / chưa đóng học phí</h2>
+
+  <form method="GET" action="{{ url_for('tim_kiem_hoc_phi.tim_kiem_hoc_phi') }}" class="card card-body mb-3 shadow-sm">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-2">
+        <label class="form-label fw-semibold">Lớp</label>
+        <select name="lop_id" class="form-select">
+          {% for l in ds_lop %}
+            <option value="{{ l.id }}" {{ 'selected' if lop and l.id == lop.id }}>{{ l.ten_lop }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-semibold">Tháng</label>
+        <input type="number" name="thang" min="1" max="12" class="form-control" value="{{ thang }}">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-semibold">Năm</label>
+        <input type="number" name="nam" min="2000" max="2100" class="form-control" value="{{ nam }}">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-semibold">Trạng thái</label>
+        <select name="trang_thai" class="form-select">
+          {% for gt, nhan in [('tat_ca', 'Tất cả'), ('da_dong', 'Đã đóng'), ('chua_dong', 'Chưa đóng')] %}
+            <option value="{{ gt }}" {{ 'selected' if trang_thai == gt }}>{{ nhan }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-semibold">Họ tên trẻ</label>
+        <input type="text" name="kw" class="form-control" value="{{ kw }}" placeholder="Tìm theo tên...">
+      </div>
+      <div class="col-md-2 d-grid"><button type="submit" class="btn btn-primary">Lọc</button></div>
+    </div>
+  </form>
+
+  {% if ket_qua %}
+    <div class="row g-3 mb-3">
+      <div class="col-md-4"><div class="card card-body shadow-sm">Tổng số trẻ<div class="fs-4 fw-bold">{{ ket_qua.tong_so_tre }}</div></div></div>
+      <div class="col-md-4"><div class="card card-body shadow-sm">Tổng đã thu<div class="fs-4 fw-bold text-success">{{ ket_qua.tong_da_thu|tien }}</div></div></div>
+      <div class="col-md-4"><div class="card card-body shadow-sm">Còn nợ (học phí cơ bản)<div class="fs-4 fw-bold text-danger">{{ ket_qua.tong_con_no|tien }}</div></div></div>
+    </div>
+    <div class="card shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr><th>STT</th><th>Họ tên trẻ</th><th>Lớp</th><th>SĐT phụ huynh</th><th>Trạng thái</th>
+                <th class="text-end">Đã đóng</th><th class="text-end">Còn nợ</th><th>Hoá đơn</th></tr>
+          </thead>
+          <tbody>
+            {% for it in ket_qua.danh_sach %}
+              <tr>
+                <td>{{ loop.index }}</td>
+                <td class="fw-semibold">{{ it.ho_ten }}</td>
+                <td>{{ it.ten_lop }}</td>
+                <td>{{ it.sdt_phu_huynh }}</td>
+                <td>{% if it.da_dong %}<span class="badge bg-success">Đã đóng</span>{% else %}<span class="badge bg-danger">Chưa đóng</span>{% endif %}</td>
+                <td class="text-end">{{ it.so_tien_da_dong|tien }}</td>
+                <td class="text-end">{{ it.con_no|tien }}</td>
+                <td>
+                  {% if it.hoa_don_id %}
+                    <a href="{{ url_for('hoc_phi.xem_hoa_don', hoa_don_id=it.hoa_don_id) }}">{{ it.ma_hoa_don }}</a>
+                  {% else %}
+                    <a class="btn btn-sm btn-outline-success" href="{{ url_for('hoc_phi.thu_hoc_phi', lop_id=lop.id, tre_id=it.tre_id, thang=thang, nam=nam) }}">Thu tiền</a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="8" class="text-center text-muted py-4">Không có kết quả phù hợp với điều kiện tìm kiếm.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% elif not lop %}
+    <div class="alert alert-secondary">Bạn chưa được phân công lớp nào.</div>
+  {% endif %}
+</div>
+{% endblock %}

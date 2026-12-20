@@ -1,127 +1,112 @@
-from datetime import datetime
+"""UC_2: Lập danh sách trẻ (xem, tìm kiếm, thêm, sửa, xoá, chuyển lớp)."""
+from datetime import date, datetime
+
 from flask import Blueprint, flash, redirect, render_template, request, url_for
+
 from MainApp import dao, db
-from MainApp.data.enums import GioiTinh
-from MainApp.models import Tre
+from MainApp.data.enums import GioiTinh, VaiTroEnum
+from MainApp.utils import chon_lop, ds_lop_duoc_phep, kiem_tra_tre_thuoc_lop, yeu_cau_vai_tro
 
 danh_sach_tre_bp = Blueprint("danh_sach_tre", __name__, url_prefix="/danh-sach-tre")
 
 
-@danh_sach_tre_bp.route("/", methods=["GET", "POST"])
-def danh_sach_tre():
-    ds_lop = dao.lay_danh_sach_lop()
+def _doc_form_tre(form):
+    """Đọc dữ liệu trẻ từ form; ngày sinh / giới tính sai định dạng -> ValueError."""
+    try:
+        ngay_sinh = datetime.strptime(form.get("ngay_sinh", ""), "%Y-%m-%d").date()
+    except ValueError:
+        raise ValueError("Ngày sinh không hợp lệ.")
+    try:
+        gioi_tinh = GioiTinh[form.get("gioi_tinh", "")]
+    except KeyError:
+        raise ValueError("Giới tính không hợp lệ.")
+    return {
+        "ho_ten": form.get("ho_ten", ""),
+        "ngay_sinh": ngay_sinh,
+        "gioi_tinh": gioi_tinh,
+        "ten_phu_huynh": form.get("ten_phu_huynh", ""),
+        "sdt_phu_huynh": form.get("sdt_phu_huynh", ""),
+        "dia_chi_phu_huynh": form.get("dia_chi_phu_huynh", ""),
+        "dang_ky_ban_tru": form.get("dang_ky_ban_tru") == "1",
+    }
 
+
+def _hien_thi(ds_lop, lop, **them):
+    kw = request.args.get("kw", "")
+    thong_tin = dao.uc2_danh_sach_tre(lop.id, kw) if lop else {
+        "si_so_hien_tai": 0, "si_so_toi_da": dao.lay_si_so_toi_da(), "danh_sach": []}
     edit_id = request.args.get("edit_id", type=int)
-    tre_dang_sua = db.session.get(Tre, edit_id) if edit_id else None
+    tre_dang_sua = next((t for t in thong_tin["danh_sach"] if t.id == edit_id), None)
+    return render_template("chuc_nang_layout/danh_sach_tre.html", ds_lop=ds_lop, ds_lop_tat_ca=dao.lay_danh_sach_lop(),
+                           lop=lop, ds_tre=thong_tin["danh_sach"], si_so_hien_tai=thong_tin["si_so_hien_tai"],
+                           si_so_toi_da=thong_tin["si_so_toi_da"], tre_dang_sua=tre_dang_sua, kw=kw,
+                           gioi_tinh_list=list(GioiTinh), today=date.today().isoformat(), **them)
+
+
+@danh_sach_tre_bp.route("/", methods=["GET", "POST"])
+@yeu_cau_vai_tro(VaiTroEnum.GIAO_VIEN)
+def danh_sach_tre():
+    ds_lop = ds_lop_duoc_phep()
+    lop_id = request.form.get("lop_id", type=int) if request.method == "POST" else request.args.get("lop_id", type=int)
+    lop = chon_lop(ds_lop, lop_id)
 
     if request.method == "POST":
-        lop_id_raw = request.form.get("lop_id") or (str(ds_lop[0].id) if ds_lop else None)
-        if not lop_id_raw:
-            flash("Chưa có lớp học nào để thêm trẻ.", "danger")
+        if not lop:
+            flash("Bạn chưa được phân công lớp nào.", "danger")
             return redirect(url_for("danh_sach_tre.danh_sach_tre"))
-
-        lop_id = int(lop_id_raw)
         try:
-            ngay_sinh = datetime.strptime(request.form["ngay_sinh"], "%Y-%m-%d").date()
-            gioi_tinh = GioiTinh[request.form["gioi_tinh"]]
-            bo_qua_trung = request.form.get("bo_qua_canh_bao_trung") == "1"
-
-            ket_qua = dao.uc2_them_tre(
-                lop_id=lop_id,
-                ho_ten=request.form["ho_ten"],
-                ngay_sinh=ngay_sinh,
-                gioi_tinh=gioi_tinh,
-                ten_phu_huynh=request.form["ten_phu_huynh"],
-                sdt_phu_huynh=request.form["sdt_phu_huynh"],
-                dia_chi_phu_huynh=request.form.get("dia_chi_phu_huynh", ""),
-                bo_qua_canh_bao_trung=bo_qua_trung,
-            )
-
-            if ket_qua.get("can_xac_nhan_trung"):
-                thong_tin_lop = dao.uc2_danh_sach_tre(lop_id=lop_id)
-                return render_template(
-                    "chuc_nang_layout/danh_sach_tre.html",
-                    ds_lop=ds_lop,
-                    lop=thong_tin_lop["lop"],
-                    ds_tre=thong_tin_lop["danh_sach"],
-                    si_so_hien_tai=thong_tin_lop["si_so_hien_tai"],
-                    si_so_toi_da=thong_tin_lop["si_so_toi_da"],
-                    tre_dang_sua=tre_dang_sua,
-                    can_xac_nhan_trung=True,
-                    form_data=request.form.to_dict(),
-                )
-
-            flash("Thêm trẻ thành công!", "success")
-        except Exception as ex:
+            ket_qua = dao.uc2_them_tre(lop_id=lop.id, **_doc_form_tre(request.form),
+                                       bo_qua_canh_bao_trung=request.form.get("bo_qua_canh_bao_trung") == "1")
+            if ket_qua["can_xac_nhan_trung"]:
+                return _hien_thi(ds_lop, lop, can_xac_nhan_trung=True, tre_trung=ket_qua["tre_trung"],
+                                 form_data=request.form.to_dict())
+            flash(f"Thêm bé {ket_qua['tre'].ho_ten} thành công!", "success")
+        except ValueError as ex:
             db.session.rollback()
             flash(str(ex), "danger")
+        return redirect(url_for("danh_sach_tre.danh_sach_tre", lop_id=lop.id))
 
-        return redirect(url_for("danh_sach_tre.danh_sach_tre", lop_id=lop_id))
-
-    lop_id = request.args.get("lop_id", type=int) or (ds_lop[0].id if ds_lop else None)
-    kw = request.args.get("kw")
-
-    if lop_id:
-        thong_tin_lop = dao.uc2_danh_sach_tre(lop_id=lop_id, kw=kw)
-        return render_template(
-            "chuc_nang_layout/danh_sach_tre.html",
-            ds_lop=ds_lop,
-            lop=thong_tin_lop["lop"],
-            ds_tre=thong_tin_lop["danh_sach"],
-            si_so_hien_tai=thong_tin_lop["si_so_hien_tai"],
-            si_so_toi_da=thong_tin_lop["si_so_toi_da"],
-            tre_dang_sua=tre_dang_sua,
-        )
-
-    return render_template(
-        "chuc_nang_layout/danh_sach_tre.html",
-        ds_lop=ds_lop,
-        lop=None,
-        ds_tre=[],
-        si_so_hien_tai=0,
-        si_so_toi_da=25,
-        tre_dang_sua=tre_dang_sua,
-    )
-
-
-@danh_sach_tre_bp.route("/<int:tre_id>/xoa", methods=["POST"])
-def xoa_tre(tre_id: int):
-    lop_id = request.form.get("lop_id", type=int)
-    try:
-        tre = dao.uc2_xoa_tre(tre_id)
-        lop_id = lop_id or tre.lop_id
-        flash(f"Đã chuyển trạng thái nghỉ học cho bé {tre.ho_ten}.", "success")
-    except Exception as ex:
-        db.session.rollback()
-        flash(str(ex), "danger")
-
-    if lop_id:
-        return redirect(url_for("danh_sach_tre.danh_sach_tre", lop_id=lop_id))
-    return redirect(url_for("danh_sach_tre.danh_sach_tre"))
+    return _hien_thi(ds_lop, lop)
 
 
 @danh_sach_tre_bp.route("/<int:tre_id>/sua", methods=["POST"])
-def sua_tre(tre_id: int):
+@yeu_cau_vai_tro(VaiTroEnum.GIAO_VIEN)
+def sua_tre(tre_id):
     lop_id = request.form.get("lop_id", type=int)
     try:
-        ngay_sinh = datetime.strptime(request.form["ngay_sinh"], "%Y-%m-%d").date()
-        gioi_tinh = GioiTinh[request.form["gioi_tinh"]]
-
-        tre = dao.uc2_sua_tre(
-            tre_id=tre_id,
-            ho_ten=request.form["ho_ten"],
-            ngay_sinh=ngay_sinh,
-            gioi_tinh=gioi_tinh,
-            ten_phu_huynh=request.form["ten_phu_huynh"],
-            sdt_phu_huynh=request.form["sdt_phu_huynh"],
-            dia_chi_phu_huynh=request.form.get("dia_chi_phu_huynh", ""),
-        )
-        lop_id = lop_id or tre.lop_id
+        kiem_tra_tre_thuoc_lop(tre_id, ds_lop_duoc_phep())
+        tre = dao.uc2_sua_tre(tre_id, **_doc_form_tre(request.form))
         flash(f"Cập nhật thông tin bé {tre.ho_ten} thành công!", "success")
-    except Exception as ex:
+    except ValueError as ex:
         db.session.rollback()
         flash(str(ex), "danger")
+        return redirect(url_for("danh_sach_tre.danh_sach_tre", lop_id=lop_id, edit_id=tre_id))
+    return redirect(url_for("danh_sach_tre.danh_sach_tre", lop_id=lop_id))
 
-    if lop_id:
-        return redirect(url_for("danh_sach_tre.danh_sach_tre", lop_id=lop_id))
-    return redirect(url_for("danh_sach_tre.danh_sach_tre"))
+
+@danh_sach_tre_bp.route("/<int:tre_id>/xoa", methods=["POST"])
+@yeu_cau_vai_tro(VaiTroEnum.GIAO_VIEN)
+def xoa_tre(tre_id):
+    lop_id = request.form.get("lop_id", type=int)
+    try:
+        kiem_tra_tre_thuoc_lop(tre_id, ds_lop_duoc_phep())
+        tre = dao.uc2_xoa_tre(tre_id)
+        flash(f"Đã xoá bé {tre.ho_ten} khỏi danh sách lớp (chuyển trạng thái Đã nghỉ).", "success")
+    except ValueError as ex:
+        db.session.rollback()
+        flash(str(ex), "danger")
+    return redirect(url_for("danh_sach_tre.danh_sach_tre", lop_id=lop_id))
+
+
+@danh_sach_tre_bp.route("/<int:tre_id>/chuyen-lop", methods=["POST"])
+@yeu_cau_vai_tro(VaiTroEnum.GIAO_VIEN)
+def chuyen_lop(tre_id):
+    lop_id = request.form.get("lop_id", type=int)
+    try:
+        kiem_tra_tre_thuoc_lop(tre_id, ds_lop_duoc_phep())
+        tre = dao.uc2_chuyen_lop(tre_id, request.form.get("lop_moi_id", type=int))
+        flash(f"Đã chuyển bé {tre.ho_ten} sang lớp {tre.lop.ten_lop}.", "success")
+    except ValueError as ex:
+        db.session.rollback()
+        flash(str(ex), "danger")
+    return redirect(url_for("danh_sach_tre.danh_sach_tre", lop_id=lop_id))
