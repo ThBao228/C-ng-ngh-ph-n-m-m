@@ -1,0 +1,32 @@
+[
+  {
+    "id": 1,
+    "name": "Lập danh sách trẻ",
+    "image": "https://cdn-icons-png.flaticon.com/512/654/654116.png",
+    "endpoint": "danh_sach_tre.danh_sach_tre"
+  },
+  {
+    "id": 2,
+    "name": "Ghi nhận sức khoẻ hàng ngày",
+    "image": "https://cdn-icons-png.flaticon.com/512/4185/4185164.png",
+    "endpoint": "suc_khoe.ghi_nhan_suc_khoe"
+  },
+  {
+    "id": 3,
+    "name": "Thu học phí",
+    "image": "https://cdn-icons-png.flaticon.com/512/1019/1019607.png",
+    "endpoint": "hoc_phi.thu_hoc_phi"
+  },
+  {
+    "id": 4,
+    "name": "Tìm kiếm, lập danh sách trẻ đã đóng hoặc chưa đóng học phí",
+    "image": "https://cdn-icons-png.flaticon.com/512/2910/2910791.png",
+    "endpoint": "tim_kiem_hoc_phi.tim_kiem_hoc_phi"
+  },
+  {
+    "id": 5,
+    "name": "Thống kê",
+    "image": "https://cdn-icons-png.flaticon.com/512/1828/1828765.png",
+    "endpoint": "thong_ke.thong_ke"
+  }
+]

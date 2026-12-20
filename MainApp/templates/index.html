@@ -1,0 +1,28 @@
+{%extends 'layout/base.html'%}
+{%block content%}
+<main class="flex-grow-1 d-flex align-items-center justify-content-center py-4">
+    <div class="container">
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-4">
+            {% for p in features %}
+            <div class="col">
+                <div class="card-wrapper">
+                    <div class="card h-100 text-center shadow-sm feature-card">
+
+                        <a href="{{ url_for(p.endpoint) }}" class="text-decoration-none text-dark p-3 d-block">
+                            <img src="{{ p.image }}" alt="{{ p.name }}"
+                                 class="card-img-top mx-auto d-block"
+                                 style="width: 100px; height: 100px; object-fit: contain;">
+                            <div class="card-body">
+                                <h5 class="card-title mt-2">{{ p.name }}</h5>
+                            </div>
+
+                        </a>
+
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</main>
+{%endblock%}

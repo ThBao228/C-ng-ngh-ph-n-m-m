@@ -1,0 +1,167 @@
+{% extends 'layout/base.html' %}
+{% block content %}
+  <div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <div>
+        <h2 class="mb-0">Ghi nhận sức khoẻ hàng ngày</h2>
+        <small class="text-muted">
+          Lớp: <strong>{{ lop.ten_lop if lop else 'Chưa chọn' }}</strong>
+          · Ngày: <strong>{{ ngay_chon }}</strong>
+        </small>
+      </div>
+      <a href="{{ url_for('danh_sach_tre.danh_sach_tre', lop_id=lop.id if lop else None) }}" class="btn btn-outline-secondary">
+        Quay lại danh sách trẻ
+      </a>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, msg in messages %}
+          <div class="alert alert-{{ 'danger' if category == 'error' else category }}" role="alert">
+            {{ msg }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% if canh_bao_sot_list %}
+      <div class="alert alert-danger border-2 shadow-sm">
+        <h6 class="alert-heading fw-bold mb-2">Cảnh báo trẻ có dấu hiệu sốt</h6>
+        <ul class="mb-0">
+          {% for item in canh_bao_sot_list %}
+            <li>
+              <strong>{{ item.ho_ten_tre }}</strong> ({{ item.nhiet_do }}°C) —
+              PH: <strong>{{ item.ten_phu_huynh }}</strong> · SĐT: <strong>{{ item.sdt_phu_huynh }}</strong>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
+    <!-- Bộ lọc lớp & ngày (GET thuần, không cần JS) -->
+    <form method="GET" action="{{ url_for('suc_khoe.ghi_nhan_suc_khoe') }}" class="card card-body mb-3 shadow-sm">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+          <label class="form-label fw-semibold">Chọn lớp</label>
+          <select name="lop_id" class="form-select">
+            {% for l in ds_lop %}
+              {% if lop and l.id == lop.id %}
+                <option value="{{ l.id }}" selected>{{ l.ten_lop }}</option>
+              {% else %}
+                <option value="{{ l.id }}">{{ l.ten_lop }}</option>
+              {% endif %}
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Ngày ghi nhận</label>
+          <input type="date" name="ngay" class="form-control" value="{{ ngay_chon }}">
+        </div>
+        <div class="col-md-3 d-grid">
+          <button type="submit" class="btn btn-primary">Xem danh sách</button>
+        </div>
+      </div>
+    </form>
+
+    <!-- Bảng nhập trực tiếp từng dòng (mỗi dòng 1 form POST riêng) -->
+    <div class="card shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th style="width: 48px;">STT</th>
+              <th style="min-width: 170px;">Trẻ &amp; Phụ huynh</th>
+              <th style="width: 115px;">Cân nặng (kg)</th>
+              <th style="width: 115px;">Nhiệt độ (°C)</th>
+              <th style="min-width: 180px;">Ghi chú</th>
+              <th style="width: 130px;">Trạng thái</th>
+              <th style="width: 115px;" class="text-end">Lưu</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in ds_ghi_nhan %}
+              {% set tre = row.tre %}
+              {% set hs = row.ho_so %}
+              {% set is_sot = hs and hs.canh_bao_sot %}
+              <tr class="{{ 'table-danger' if is_sot else '' }}">
+                <td>{{ loop.index }}</td>
+                <td>
+                  <div class="fw-semibold">{{ tre.ho_ten }}</div>
+                  <small class="text-muted">{{ tre.ten_phu_huynh or '-' }} · {{ tre.sdt_phu_huynh or '-' }}</small>
+                </td>
+                <td colspan="5">
+                  <form method="POST" action="{{ url_for('suc_khoe.ghi_nhan_suc_khoe') }}" class="row g-2 align-items-center m-0">
+                    <input type="hidden" name="lop_id" value="{{ lop.id if lop else '' }}">
+                    <input type="hidden" name="ngay" value="{{ ngay_chon }}">
+                    <input type="hidden" name="tre_id" value="{{ tre.id }}">
+                    <input type="hidden" name="cho_phep_cap_nhat" value="1">
+
+                    <div class="col-md-2">
+                      <input
+                        type="number"
+                        step="0.1"
+                        min="0.1"
+                        max="100"
+                        name="can_nang"
+                        class="form-control form-control-sm"
+                        placeholder="kg"
+                        value="{{ hs.can_nang if hs and hs.can_nang is not none else '' }}"
+                        required
+                      >
+                    </div>
+
+                    <div class="col-md-2">
+                      <input
+                        type="number"
+                        step="0.1"
+                        min="34"
+                        max="45"
+                        name="nhiet_do"
+                        class="form-control form-control-sm"
+                        placeholder="°C"
+                        value="{{ hs.nhiet_do if hs and hs.nhiet_do is not none else '' }}"
+                        required
+                      >
+                    </div>
+
+                    <div class="col-md-4">
+                      <input
+                        type="text"
+                        name="ghi_chu"
+                        class="form-control form-control-sm"
+                        placeholder="Ghi chú..."
+                        value="{{ hs.ghi_chu if hs and hs.ghi_chu else '' }}"
+                      >
+                    </div>
+
+                    <div class="col-md-2">
+                      {% if hs %}
+                        {% if is_sot %}
+                          <span class="badge bg-danger">Sốt · Đã ghi</span>
+                        {% else %}
+                          <span class="badge bg-info text-dark">Đã ghi</span>
+                        {% endif %}
+                      {% else %}
+                        <span class="badge bg-secondary">Chưa ghi</span>
+                      {% endif %}
+                    </div>
+
+                    <div class="col-md-2 text-end">
+                      <button type="submit" class="btn btn-sm {{ 'btn-warning' if hs else 'btn-primary' }} w-100">
+                        {{ 'Cập nhật' if hs else 'Lưu' }}
+                      </button>
+                    </div>
+                  </form>
+                </td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="7" class="text-center text-muted py-4">Không có trẻ trong lớp này.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% endblock %}

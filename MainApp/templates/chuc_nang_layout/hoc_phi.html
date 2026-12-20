@@ -1,0 +1,201 @@
+{%extends 'layout/base.html'%}
+{%block content%}
+<body class="bg-light">
+  <div class="container py-4">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <div>
+        <h2 class="mb-0">Thu học phí &amp; xuất hóa đơn</h2>
+        <small class="text-muted">
+          Kỳ thu: <strong>{{ thang }}/{{ nam }}</strong>
+          · Lớp: <strong>{{ lop.ten_lop if lop else 'Chưa chọn' }}</strong>
+        </small>
+      </div>
+      <div class="d-flex gap-2">
+        <a
+          href="{{ url_for('danh_sach_tre.danh_sach_tre', lop_id=lop.id if lop else None) }}"
+          class="btn btn-outline-secondary"
+        >
+          Danh sách trẻ
+        </a>
+        <a href="{{ url_for('index') }}" class="btn btn-outline-primary">Trang chủ</a>
+      </div>
+    </div>
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, msg in messages %}
+          <div class="alert alert-{{ 'danger' if category == 'error' else category }}" role="alert">
+            {{ msg }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <!-- Bộ lọc lớp, trẻ, tháng, năm (GET thuần) -->
+    <form method="GET" action="{{ url_for('hoc_phi.thu_hoc_phi') }}" class="card card-body mb-3 shadow-sm">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Lớp</label>
+          <select name="lop_id" class="form-select">
+            {% for l in ds_lop %}
+              {% if lop and l.id == lop.id %}
+                <option value="{{ l.id }}" selected>{{ l.ten_lop }}</option>
+              {% else %}
+                <option value="{{ l.id }}">{{ l.ten_lop }}</option>
+              {% endif %}
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Trẻ</label>
+          <select name="tre_id" class="form-select">
+            {% for t in ds_tre %}
+              {% if tre_chon and t.id == tre_chon.id %}
+                <option value="{{ t.id }}" selected>{{ t.ho_ten }} ({{ t.sdt_phu_huynh or '-' }})</option>
+              {% else %}
+                <option value="{{ t.id }}">{{ t.ho_ten }} ({{ t.sdt_phu_huynh or '-' }})</option>
+              {% endif %}
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-md-2">
+          <label class="form-label fw-semibold">Tháng</label>
+          <input type="number" name="thang" min="1" max="12" class="form-control" value="{{ thang }}" required>
+        </div>
+
+        <div class="col-md-2">
+          <label class="form-label fw-semibold">Năm</label>
+          <input type="number" name="nam" min="2000" max="2100" class="form-control" value="{{ nam }}" required>
+        </div>
+
+        <div class="col-md-1 d-grid">
+          <button type="submit" class="btn btn-primary">Tải</button>
+        </div>
+      </div>
+    </form>
+
+    <div class="row g-3">
+      <!-- Form thu học phí -->
+      <div class="col-lg-7">
+        <div class="card shadow-sm">
+          <div class="card-header fw-semibold bg-white">
+            Lập phiếu thu tháng {{ thang }}/{{ nam }}
+          </div>
+          <div class="card-body">
+            {% if not tre_chon %}
+              <div class="text-muted">Chưa có trẻ để thu học phí.</div>
+            {% elif hoa_don_thang %}
+              <div class="alert alert-info mb-0">
+                Trẻ <strong>{{ tre_chon.ho_ten }}</strong> đã đóng học phí tháng
+                <strong>{{ thang }}/{{ nam }}</strong>
+                (Mã HĐ: <strong>{{ hoa_don_thang.ma_hoa_don }}</strong>). Hệ thống chặn thu trùng.
+              </div>
+            {% else %}
+              <form method="POST" action="{{ url_for('hoc_phi.thu_hoc_phi') }}" class="row g-3">
+                <input type="hidden" name="lop_id" value="{{ lop.id if lop else '' }}">
+                <input type="hidden" name="tre_id" value="{{ tre_chon.id }}">
+                <input type="hidden" name="thang" value="{{ thang }}">
+                <input type="hidden" name="nam" value="{{ nam }}">
+
+                <div class="col-md-6">
+                  <label class="form-label">Giáo viên lập phiếu *</label>
+                  <select name="giao_vien_id" class="form-select" required>
+                    {% for gv in ds_giao_vien %}
+                      {% if loop.first %}
+                        <option value="{{ gv.id }}" selected>
+                          {{ gv.ho_ten if gv.ho_ten is defined else ('GV #' ~ gv.id) }}
+                        </option>
+                      {% else %}
+                        <option value="{{ gv.id }}">
+                          {{ gv.ho_ten if gv.ho_ten is defined else ('GV #' ~ gv.id) }}
+                        </option>
+                      {% endif %}
+                    {% endfor %}
+                  </select>
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label">Hình thức thanh toán *</label>
+                  <select name="hinh_thuc_thanh_toan" class="form-select" required>
+                    {% for ht in hinh_thuc_list %}
+                      {% if loop.first %}
+                        <option value="{{ ht.name }}" selected>{{ ht.value }}</option>
+                      {% else %}
+                        <option value="{{ ht.name }}">{{ ht.value }}</option>
+                      {% endif %}
+                    {% endfor %}
+                  </select>
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label">Đăng ký ăn bán trú?</label>
+                  <select name="co_an_ban_tru" class="form-select">
+                    <option value="0" selected>Không ăn bán trú</option>
+                    <option value="1">Có ăn bán trú</option>
+                  </select>
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label">Số ngày ăn bán trú</label>
+                  <input type="number" name="so_ngay_an" min="0" max="31" value="0" class="form-control">
+                </div>
+
+                <div class="col-12 d-grid">
+                  <button type="submit" class="btn btn-success">
+                    Xác nhận thu &amp; xuất hóa đơn
+                  </button>
+                </div>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Chi tiết hóa đơn -->
+      <div class="col-lg-5">
+        <div class="card shadow-sm">
+          <div class="card-header fw-semibold bg-white">Chi tiết hóa đơn</div>
+          <div class="card-body">
+            {% if hoa_don_xem %}
+              <div class="mb-2">Mã hóa đơn: <strong>{{ hoa_don_xem.ma_hoa_don }}</strong></div>
+              <div class="mb-2">
+                Trẻ: <strong>{{ hoa_don_xem.tre.ho_ten if hoa_don_xem.tre else hoa_don_xem.tre_id }}</strong>
+              </div>
+              <div class="mb-2">Kỳ thu: <strong>{{ hoa_don_xem.thang }}/{{ hoa_don_xem.nam }}</strong></div>
+              <div class="mb-2">
+                Tiền học phí: <strong>{{ "{:,.0f}".format(hoa_don_xem.tien_hoc_phi) }}đ</strong>
+              </div>
+              <div class="mb-2">
+                Tiền ăn ({{ hoa_don_xem.so_ngay_an }} ngày):
+                <strong>{{ "{:,.0f}".format(hoa_don_xem.tien_an) }}đ</strong>
+              </div>
+              <div class="mb-2">
+                Hình thức: <strong>{{ hoa_don_xem.hinh_thuc_thanh_toan.value }}</strong>
+              </div>
+              <div class="mb-2">
+                Trạng thái:
+                {% if hoa_don_xem.da_thanh_toan %}
+                  <span class="badge bg-success">Đã thanh toán</span>
+                {% else %}
+                  <span class="badge bg-secondary">Chưa thanh toán</span>
+                {% endif %}
+              </div>
+              <hr>
+              <div class="fs-5">
+                Tổng cộng:
+                <strong class="text-success">{{ "{:,.0f}".format(hoa_don_xem.tong_tien) }}đ</strong>
+              </div>
+            {% else %}
+              <div class="text-muted">Chưa có hóa đơn nào cho trẻ ở kỳ này.</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+{%endblock%}
