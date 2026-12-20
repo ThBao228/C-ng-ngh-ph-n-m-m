@@ -1,6 +1,6 @@
 <nav class="navbar navbar-expand-md bg-dark navbar-dark no-print">
     <div class="container-fluid">
-        <a class="navbar-brand fw-bold" href="{{ url_for('index') }}">🏫 Quản lí nhà trẻ</a>
+        <a class="navbar-brand" href="{{ url_for('index') }}">Quản lí nhà trẻ</a>
         {% if current_user.is_authenticated %}
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuChinh"
                     aria-controls="menuChinh" aria-expanded="false" aria-label="Mở menu">
@@ -23,8 +23,7 @@
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
                            aria-expanded="false">
-                            {{ current_user.ho_ten }}
-                            <span class="badge bg-info text-dark">{{ current_user.vai_tro.value }}</span>
+                            {{ current_user.ho_ten }} ({{ current_user.vai_tro.value }})
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li><a class="dropdown-item text-danger" href="{{ url_for('auth.dang_xuat') }}">Đăng xuất</a></li>

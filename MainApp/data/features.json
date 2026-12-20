@@ -29,7 +29,7 @@
   },
   {
     "id": 5,
-    "name": "Thống kê – báo cáo",
+    "name": "Thống kê báo cáo",
     "image": "https://cdn-icons-png.flaticon.com/512/1828/1828765.png",
     "endpoint": "thong_ke.thong_ke",
     "roles": ["GIAO_VIEN", "QUAN_TRI_VIEN"]

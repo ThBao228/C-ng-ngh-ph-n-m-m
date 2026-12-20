@@ -23,7 +23,7 @@ def dang_nhap():
         try:
             tk = dao.uc1_dang_nhap(request.form.get("ten_dang_nhap"), request.form.get("mat_khau"))
             login_user(tk)
-            flash(f"Đăng nhập thành công. Xin chào {tk.ho_ten} ({tk.vai_tro.value})!", "success")
+            flash("Đăng nhập thành công.", "success")
             tiep = request.args.get("next")
             # chỉ chuyển về link trong trang mình
             if tiep and not urlparse(tiep).netloc and tiep.startswith("/"):

@@ -14,7 +14,7 @@ Giáo viên:
 
 Quản trị viên:
 - Thay đổi quy định: học phí, tiền ăn, số trẻ tối đa mỗi lớp, ngưỡng sốt
-- Quản lí lớp học, tài khoản giáo viên (trang /admin)
+- Trang quản trị /admin: trang tổng quan, quản lí lớp học và tài khoản giáo viên
 - Xem thống kê: sĩ số từng lớp, tổng thu theo tháng, biểu đồ nam/nữ
 
 ## Cài đặt

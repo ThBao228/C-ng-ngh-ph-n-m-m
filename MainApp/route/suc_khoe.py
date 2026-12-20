@@ -36,7 +36,7 @@ def ghi_nhan_suc_khoe():
                   else "Đã lưu bản ghi sức khoẻ thành công.", "success")
             if kq["canh_bao_sot"]:
                 lh = kq["lien_he_phu_huynh"]
-                flash(f"CẢNH BÁO SỐT: bé {lh['ho_ten_tre']} ({kq['ban_ghi'].nhiet_do}°C) – liên hệ phụ huynh "
+                flash(f"Bé {lh['ho_ten_tre']} bị sốt ({kq['ban_ghi'].nhiet_do}°C), cần báo cho phụ huynh "
                       f"{lh['ten_phu_huynh']}, SĐT {lh['sdt_phu_huynh']}.", "danger")
         except ValueError as ex:
             db.session.rollback()

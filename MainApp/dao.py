@@ -225,7 +225,7 @@ def uc3_ghi_nhan_suc_khoe(tre_id: int, can_nang, nhiet_do, ghi_chu: str = "",
     if cn <= 0 or cn >= 100:
         raise ValueError("Cân nặng phải lớn hơn 0 và nhỏ hơn 100 kg.")
     if nd < 34 or nd > 45:
-        raise ValueError("Nhiệt độ phải trong khoảng 34–45°C.")
+        raise ValueError("Nhiệt độ phải từ 34 đến 45°C.")
     ghi_chu = (ghi_chu or "").strip()
     if len(ghi_chu) > 255:
         raise ValueError("Ghi chú tối đa 255 ký tự.")
@@ -290,7 +290,7 @@ def tinh_khoan_thu_thang(co_an_ban_tru: bool, so_ngay_an: int, thang: int, nam: 
 def _kiem_tra_ky_thu(thang, nam):
     thang, nam = int(thang), int(nam)
     if not 1 <= thang <= 12:
-        raise ValueError("Tháng thu phải nằm trong khoảng 1–12.")
+        raise ValueError("Tháng phải từ 1 đến 12.")
     if not 2000 <= nam <= 2100:
         raise ValueError("Năm thu không hợp lệ.")
     return thang, nam
@@ -426,7 +426,7 @@ def uc7_thay_doi_quy_dinh(ma_quy_dinh: str, gia_tri_moi, quan_tri_vien_id: int):
     if so_nguyen and moi != moi.to_integral_value():
         raise ValueError(f"{qd.ten_quy_dinh} phải là số nguyên.")
     if not nho_nhat <= moi <= lon_nhat:
-        raise ValueError(f"{qd.ten_quy_dinh} phải trong khoảng {nho_nhat:,} – {lon_nhat:,} {qd.don_vi}.")
+        raise ValueError(f"{qd.ten_quy_dinh} phải từ {nho_nhat:,} đến {lon_nhat:,} {qd.don_vi}.")
     moi = moi.quantize(Decimal("0.01"))
 
     cu = Decimal(qd.gia_tri)
@@ -439,6 +439,21 @@ def uc7_thay_doi_quy_dinh(ma_quy_dinh: str, gia_tri_moi, quan_tri_vien_id: int):
     db.session.add(lich_su)
     db.session.commit()
     return {"quy_dinh": qd, "lich_su": lich_su}
+
+
+# Trang tổng quan của quản trị viên
+def thong_ke_tong_quan():
+    hom_nay = date.today()
+    doanh_thu = uc6_thong_ke_doanh_thu_thang(hom_nay.month, hom_nay.year)
+    return {
+        "so_lop": Lop.query.count(),
+        "so_tre": Tre.query.filter_by(trang_thai=TrangThaiTre.DANG_HOC).count(),
+        "so_giao_vien": TaiKhoan.query.filter_by(vai_tro=VaiTroEnum.GIAO_VIEN).count(),
+        "thang": hom_nay.month, "nam": hom_nay.year,
+        "so_hoa_don": doanh_thu["so_hoa_don"], "tong_thu": doanh_thu["tong_thu"],
+        "si_so": uc6_thong_ke_si_so(),
+        "lich_su": lay_lich_su_quy_dinh(5),
+    }
 
 
 # Trang chủ

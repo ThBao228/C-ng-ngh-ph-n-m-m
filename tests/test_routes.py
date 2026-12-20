@@ -64,6 +64,11 @@ class TestDangNhapPhanQuyen:
         dang_nhap(client, "admin")
         assert client.get(url).status_code == 200
 
+    def test_trang_tong_quan_quan_tri(self, client, lop_mam):
+        dang_nhap(client, "admin")
+        trang = html(client.get("/admin/"))
+        assert "Số trẻ đang học" in trang and "Mầm 1" in trang and "Tổng thu trong tháng" in trang
+
     @pytest.mark.parametrize("url", TRANG_GIAO_VIEN)
     def test_quan_tri_vien_khong_lam_nghiep_vu_giao_vien(self, client, url):
         dang_nhap(client, "admin")
@@ -135,7 +140,7 @@ class TestSucKhoeWeb:
                                                "can_nang": "15", "nhiet_do": "38.5", "ghi_chu": "Sốt"},
                            follow_redirects=True)
         trang = html(resp)
-        assert "CẢNH BÁO SỐT" in trang and tre.sdt_phu_huynh in trang
+        assert "bị sốt" in trang and tre.sdt_phu_huynh in trang
         assert HoSoSucKhoe.query.count() == 1
 
     def test_nhiet_do_sai(self, client, lop_mam):
@@ -143,7 +148,7 @@ class TestSucKhoeWeb:
         dang_nhap(client, "gv1")
         resp = client.post("/suc-khoe/", data={"lop_id": lop_mam.id, "tre_id": tre.id, "can_nang": "15",
                                                "nhiet_do": "30"}, follow_redirects=True)
-        assert "34–45" in html(resp) and HoSoSucKhoe.query.count() == 0
+        assert "từ 34 đến 45" in html(resp) and HoSoSucKhoe.query.count() == 0
 
     def test_ngay_sai_dinh_dang(self, client):
         dang_nhap(client, "gv1")
@@ -197,7 +202,7 @@ class TestTraCuuThongKeWeb:
         assert "Bé Chưa Đóng" in trang and "Bé Đã Đóng" not in trang
         trang = html(client.get(f"/tim-kiem-hoc-phi/?lop_id={lop_mam.id}&thang=5&nam=2026&kw=xyz"))
         assert "Không có kết quả" in trang
-        assert "1–12" in html(client.get("/tim-kiem-hoc-phi/?thang=13"))
+        assert "từ 1 đến 12" in html(client.get("/tim-kiem-hoc-phi/?thang=13"))
 
     def test_thong_ke_co_bieu_do(self, client, lop_mam):
         dao.uc2_them_tre(lop_mam.id, **thong_tin_tre(1))
@@ -216,7 +221,7 @@ class TestQuyDinhWeb:
         assert "Đã cập nhật" in html(resp) and LichSuQuyDinh.query.count() == 1
         resp = client.post("/quy-dinh/", data={"ma_quy_dinh": "SI_SO_TOI_DA", "gia_tri_moi": "-1"},
                            follow_redirects=True)
-        assert "phải trong khoảng" in html(resp) and LichSuQuyDinh.query.count() == 1
+        assert "phải từ" in html(resp) and LichSuQuyDinh.query.count() == 1
 
     def test_giao_vien_khong_post_duoc(self, client):
         dang_nhap(client, "gv1")

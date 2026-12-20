@@ -6,7 +6,7 @@ from flask_admin.theme import Bootstrap4Theme
 from flask_login import current_user
 from wtforms import PasswordField
 
-from MainApp import app, db
+from MainApp import app, dao, db
 from MainApp.data.enums import VaiTroEnum
 from MainApp.models import GiaoVien, LichSuQuyDinh, Lop, QuyDinh
 
@@ -23,6 +23,10 @@ def chuyen_khi_khong_co_quyen():
 
 
 class QuanTriIndexView(AdminIndexView):
+    @expose("/")
+    def index(self):
+        return self.render("admin/tong_quan.html", tq=dao.thong_ke_tong_quan())
+
     def is_accessible(self):
         return la_quan_tri_vien()
 
@@ -98,7 +102,7 @@ class LienKetView(BaseView):
         return redirect(url_for(self.endpoint_dich))
 
 
-admin = Admin(app, name="Quản trị nhà trẻ", theme=Bootstrap4Theme(), index_view=QuanTriIndexView())
+admin = Admin(app, name="Quản trị nhà trẻ", theme=Bootstrap4Theme(), index_view=QuanTriIndexView(name="Tổng quan"))
 admin.add_view(LopView(Lop, db, name="Lớp học"))
 admin.add_view(GiaoVienView(GiaoVien, db, name="Giáo viên"))
 admin.add_view(QuyDinhView(QuyDinh, db, name="Quy định"))

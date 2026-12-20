@@ -2,7 +2,7 @@
 {% block title %}Hoá đơn {{ hd.ma_hoa_don }}{% endblock %}
 {% block content %}
 <div class="container py-3" style="max-width: 640px;">
-  <div class="card shadow-sm">
+  <div class="card">
     <div class="card-body p-4">
       <h4 class="text-center mb-1">HOÁ ĐƠN HỌC PHÍ</h4>
       <p class="text-center text-muted mb-4">Tháng {{ hd.thang }}/{{ hd.nam }}</p>
@@ -11,15 +11,15 @@
         <tr><td>Ngày thu</td><td>{{ hd.ngay_thu.strftime('%d/%m/%Y %H:%M') }}</td></tr>
         <tr><td>Họ tên trẻ</td><td class="fw-bold">{{ hd.tre.ho_ten }}</td></tr>
         <tr><td>Lớp</td><td>{{ hd.tre.lop.ten_lop }}</td></tr>
-        <tr><td>Phụ huynh</td><td>{{ hd.tre.ten_phu_huynh }} – {{ hd.tre.sdt_phu_huynh }}</td></tr>
+        <tr><td>Phụ huynh</td><td>{{ hd.tre.ten_phu_huynh }}, {{ hd.tre.sdt_phu_huynh }}</td></tr>
         <tr><td>Giáo viên thu</td><td>{{ hd.giao_vien.ho_ten }}</td></tr>
         <tr><td>Hình thức thanh toán</td><td>{{ hd.hinh_thuc_thanh_toan.value }}</td></tr>
       </table>
       <table class="table table-sm">
         <thead class="table-light"><tr><th>Khoản thu</th><th class="text-end">Số tiền</th></tr></thead>
         <tr><td>Học phí tháng {{ hd.thang }}/{{ hd.nam }}</td><td class="text-end">{{ hd.tien_hoc_phi|tien }}</td></tr>
-        <tr><td>Tiền ăn bán trú ({{ hd.so_ngay_an }} ngày × {{ hd.don_gia_an|tien }})</td><td class="text-end">{{ hd.tien_an|tien }}</td></tr>
-        <tr class="fw-bold fs-5"><td>TỔNG CỘNG</td><td class="text-end text-success">{{ hd.tong_tien|tien }}</td></tr>
+        <tr><td>Tiền ăn bán trú ({{ hd.so_ngay_an }} ngày x {{ hd.don_gia_an|tien }})</td><td class="text-end">{{ hd.tien_an|tien }}</td></tr>
+        <tr class="fw-bold"><td>Tổng cộng</td><td class="text-end text-success">{{ hd.tong_tien|tien }}</td></tr>
       </table>
       <div class="text-center no-print">
         <button class="btn btn-primary" onclick="window.print()">In hoá đơn</button>

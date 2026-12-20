@@ -60,7 +60,7 @@ def danh_sach_tre():
             if ket_qua["can_xac_nhan_trung"]:
                 return _hien_thi(ds_lop, lop, can_xac_nhan_trung=True, tre_trung=ket_qua["tre_trung"],
                                  form_data=request.form.to_dict())
-            flash(f"Thêm bé {ket_qua['tre'].ho_ten} thành công!", "success")
+            flash(f"Thêm bé {ket_qua['tre'].ho_ten} thành công.", "success")
         except ValueError as ex:
             db.session.rollback()
             flash(str(ex), "danger")
@@ -76,7 +76,7 @@ def sua_tre(tre_id):
     try:
         kiem_tra_tre_thuoc_lop(tre_id, ds_lop_duoc_phep())
         tre = dao.uc2_sua_tre(tre_id, **_doc_form_tre(request.form))
-        flash(f"Cập nhật thông tin bé {tre.ho_ten} thành công!", "success")
+        flash(f"Đã cập nhật thông tin bé {tre.ho_ten}.", "success")
     except ValueError as ex:
         db.session.rollback()
         flash(str(ex), "danger")
@@ -91,7 +91,7 @@ def xoa_tre(tre_id):
     try:
         kiem_tra_tre_thuoc_lop(tre_id, ds_lop_duoc_phep())
         tre = dao.uc2_xoa_tre(tre_id)
-        flash(f"Đã xoá bé {tre.ho_ten} khỏi danh sách lớp (chuyển trạng thái Đã nghỉ).", "success")
+        flash(f"Đã xoá bé {tre.ho_ten} khỏi danh sách lớp.", "success")
     except ValueError as ex:
         db.session.rollback()
         flash(str(ex), "danger")

@@ -2,11 +2,10 @@
 {% block title %}Thay đổi quy định{% endblock %}
 {% block content %}
 <div class="container py-3">
-  <h2 class="mb-1">Thay đổi quy định</h2>
-  <p class="text-muted">Quy định mới có hiệu lực ngay và chỉ áp dụng cho hoá đơn / danh sách lập sau thời điểm thay đổi.
-    Hoá đơn đã lập giữ nguyên số tiền.</p>
+  <h3 class="mb-1">Thay đổi quy định</h3>
+  <p>Quy định mới có hiệu lực ngay. Các hoá đơn đã lập trước đó giữ nguyên số tiền.</p>
 
-  <div class="card shadow-sm mb-3">
+  <div class="card mb-3">
     <div class="table-responsive">
       <table class="table align-middle mb-0">
         <thead class="table-light">
@@ -15,7 +14,7 @@
         <tbody>
           {% for qd in ds_quy_dinh %}
             <tr>
-              <td class="fw-semibold">{{ qd.ten_quy_dinh }}</td>
+              <td>{{ qd.ten_quy_dinh }}</td>
               <td class="text-end">{{ qd.gia_tri|so }} {{ qd.don_vi }}</td>
               <td>{{ qd.ngay_hieu_luc.strftime('%d/%m/%Y %H:%M') }}</td>
               <td>
@@ -23,7 +22,7 @@
                       onsubmit="return confirm('Xác nhận thay đổi quy định \'{{ qd.ten_quy_dinh }}\'?');">
                   <input type="hidden" name="ma_quy_dinh" value="{{ qd.ma_quy_dinh }}">
                   <input type="number" name="gia_tri_moi" class="form-control form-control-sm" required min="0.01"
-                         step="{{ '0.1' if qd.ma_quy_dinh == 'NGUONG_SOT' else '1' }}" placeholder="Nhập giá trị mới">
+                         step="{{ '0.1' if qd.ma_quy_dinh == 'NGUONG_SOT' else '1' }}" placeholder="Giá trị mới">
                   <button type="submit" class="btn btn-sm btn-primary text-nowrap">Lưu</button>
                 </form>
               </td>
@@ -36,8 +35,8 @@
 
   <div class="row g-3">
     <div class="col-lg-7">
-      <div class="card shadow-sm">
-        <div class="card-header fw-semibold bg-white">Lịch sử thay đổi</div>
+      <div class="card">
+        <div class="card-header">Lịch sử thay đổi</div>
         <div class="table-responsive">
           <table class="table table-sm mb-0">
             <thead><tr><th>Thời gian</th><th>Quy định</th><th class="text-end">Cũ</th><th class="text-end">Mới</th><th>Người đổi</th></tr></thead>
@@ -55,8 +54,8 @@
       </div>
     </div>
     <div class="col-lg-5">
-      <div class="card shadow-sm">
-        <div class="card-header fw-semibold bg-white">Sĩ số hiện tại (tham khảo khi đổi số trẻ tối đa)</div>
+      <div class="card">
+        <div class="card-header">Sĩ số hiện tại (tham khảo khi đổi số trẻ tối đa)</div>
         <table class="table table-sm mb-0">
           {% for r in si_so %}
             <tr class="{{ 'table-warning' if r.hien_co > r.si_so_toi_da }}">

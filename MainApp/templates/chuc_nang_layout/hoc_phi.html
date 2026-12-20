@@ -3,17 +3,14 @@
 {% block content %}
 <div class="container py-3">
   <div class="mb-3">
-    <h2 class="mb-0">Thu học phí &amp; xuất hoá đơn</h2>
-    <small class="text-muted">
-      Kỳ thu: <strong>{{ thang }}/{{ nam }}</strong> · Lớp: <strong>{{ lop.ten_lop if lop else 'Chưa được phân công lớp' }}</strong>
-      · Học phí cơ bản: <strong>{{ hoc_phi|tien }}</strong> · Tiền ăn: <strong>{{ don_gia_an|tien }}/ngày</strong>
-    </small>
+    <h3 class="mb-0">Thu học phí</h3>
+    <p class="mb-0">Học phí {{ hoc_phi|tien }}/tháng, tiền ăn {{ don_gia_an|tien }}/ngày</p>
   </div>
 
-  <form method="GET" action="{{ url_for('hoc_phi.thu_hoc_phi') }}" class="card card-body mb-3 shadow-sm">
+  <form method="GET" action="{{ url_for('hoc_phi.thu_hoc_phi') }}" class="card card-body mb-3">
     <div class="row g-2 align-items-end">
       <div class="col-md-3">
-        <label class="form-label fw-semibold">Lớp</label>
+        <label class="form-label">Lớp</label>
         <select name="lop_id" class="form-select" onchange="this.form.tre_id.value=''; this.form.submit()">
           {% for l in ds_lop %}
             <option value="{{ l.id }}" {{ 'selected' if lop and l.id == lop.id }}>{{ l.ten_lop }}</option>
@@ -21,7 +18,7 @@
         </select>
       </div>
       <div class="col-md-4">
-        <label class="form-label fw-semibold">Trẻ</label>
+        <label class="form-label">Trẻ</label>
         <select name="tre_id" class="form-select">
           {% for t in ds_tre %}
             <option value="{{ t.id }}" {{ 'selected' if tre_chon and t.id == tre_chon.id }}>{{ t.ho_ten }} ({{ t.sdt_phu_huynh }})</option>
@@ -29,26 +26,26 @@
         </select>
       </div>
       <div class="col-md-2">
-        <label class="form-label fw-semibold">Tháng</label>
+        <label class="form-label">Tháng</label>
         <input type="number" name="thang" min="1" max="12" class="form-control" value="{{ thang }}" required>
       </div>
       <div class="col-md-2">
-        <label class="form-label fw-semibold">Năm</label>
+        <label class="form-label">Năm</label>
         <input type="number" name="nam" min="2000" max="2100" class="form-control" value="{{ nam }}" required>
       </div>
       <div class="col-md-1 d-grid"><button type="submit" class="btn btn-primary">Chọn</button></div>
     </div>
   </form>
 
-  <div class="card shadow-sm">
-    <div class="card-header fw-semibold bg-white">Lập phiếu thu tháng {{ thang }}/{{ nam }}</div>
+  <div class="card">
+    <div class="card-header">Lập phiếu thu tháng {{ thang }}/{{ nam }}</div>
     <div class="card-body">
       {% if not tre_chon %}
         <div class="text-muted">Chưa có trẻ để thu học phí.</div>
       {% elif hoa_don_thang %}
         <div class="alert alert-info mb-0">
           Bé <strong>{{ tre_chon.ho_ten }}</strong> đã đóng học phí tháng <strong>{{ thang }}/{{ nam }}</strong>
-          ({{ hoa_don_thang.tong_tien|tien }}, mã HĐ <strong>{{ hoa_don_thang.ma_hoa_don }}</strong>). Hệ thống không thu trùng.
+          ({{ hoa_don_thang.tong_tien|tien }}, mã HĐ <strong>{{ hoa_don_thang.ma_hoa_don }}</strong>).
           <a class="btn btn-sm btn-outline-primary ms-2" href="{{ url_for('hoc_phi.xem_hoa_don', hoa_don_id=hoa_don_thang.id) }}">Xem / in hoá đơn</a>
         </div>
       {% else %}
@@ -64,7 +61,7 @@
             <input class="form-control" value="{{ tre_chon.ho_ten }}" disabled>
           </div>
           <div class="col-md-4">
-            <label class="form-label">Ăn bán trú?</label>
+            <label class="form-label">Ăn bán trú</label>
             <select name="co_an_ban_tru" class="form-select" id="coAnBanTru">
               <option value="0" {{ 'selected' if not tre_chon.dang_ky_ban_tru }}>Không</option>
               <option value="1" {{ 'selected' if tre_chon.dang_ky_ban_tru }}>Có (đã đăng ký)</option>
@@ -83,13 +80,13 @@
           <div class="col-md-8">
             <table class="table table-sm mb-0">
               <tr><td>Học phí cơ bản</td><td class="text-end">{{ hoc_phi|tien }}</td></tr>
-              <tr><td>Tiền ăn (<span id="hienSoNgay">0</span> ngày × {{ don_gia_an|tien }})</td><td class="text-end" id="tienAn">0đ</td></tr>
+              <tr><td>Tiền ăn (<span id="hienSoNgay">0</span> ngày x {{ don_gia_an|tien }})</td><td class="text-end" id="tienAn">0đ</td></tr>
               <tr class="fw-bold"><td>Tổng tiền (tạm tính)</td><td class="text-end text-success" id="tongTien">{{ hoc_phi|tien }}</td></tr>
             </table>
           </div>
           <div class="col-12 d-grid">
             <button type="submit" class="btn btn-success" onclick="return confirm('Xác nhận đã thu tiền và xuất hoá đơn?')">
-              Xác nhận thu tiền &amp; xuất hoá đơn
+              Thu tiền và xuất hoá đơn
             </button>
           </div>
         </form>

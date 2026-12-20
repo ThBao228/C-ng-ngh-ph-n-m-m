@@ -4,12 +4,8 @@
 <div class="container py-3">
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div>
-      <h2 class="mb-0">Ghi nhận sức khoẻ hằng ngày</h2>
-      <small class="text-muted">
-        Lớp: <strong>{{ lop.ten_lop if lop else 'Chưa được phân công lớp' }}</strong>
-        · Ngày: <strong>{{ ngay_chon }}</strong>
-        · Cảnh báo sốt khi nhiệt độ &gt; <strong>{{ nguong_sot|so }}°C</strong>
-      </small>
+      <h3 class="mb-0">Ghi nhận sức khoẻ hằng ngày</h3>
+      <p class="mb-0">Lớp {{ lop.ten_lop if lop else '(chưa được phân công)' }}, ngày {{ ngay_chon }}. Trẻ trên {{ nguong_sot|so }}°C được tính là sốt.</p>
     </div>
     {% if lop %}
       <a href="{{ url_for('danh_sach_tre.danh_sach_tre', lop_id=lop.id) }}" class="btn btn-outline-secondary">Danh sách trẻ</a>
@@ -17,21 +13,20 @@
   </div>
 
   {% if canh_bao_sot_list %}
-    <div class="alert alert-danger border-2 shadow-sm">
-      <h6 class="alert-heading fw-bold mb-2">⚠ Trẻ có dấu hiệu sốt – cần liên hệ phụ huynh</h6>
+    <div class="alert alert-danger">
+      <p class="mb-1">Các bé bị sốt, cần báo cho phụ huynh:</p>
       <ul class="mb-0">
         {% for r in canh_bao_sot_list %}
-          <li><strong>{{ r.tre.ho_ten }}</strong> ({{ r.ho_so.nhiet_do }}°C) – PH: <strong>{{ r.tre.ten_phu_huynh }}</strong>
-            · SĐT: <strong>{{ r.tre.sdt_phu_huynh }}</strong></li>
+          <li>{{ r.tre.ho_ten }} ({{ r.ho_so.nhiet_do }}°C), phụ huynh {{ r.tre.ten_phu_huynh }}, SĐT {{ r.tre.sdt_phu_huynh }}</li>
         {% endfor %}
       </ul>
     </div>
   {% endif %}
 
-  <form method="GET" action="{{ url_for('suc_khoe.ghi_nhan_suc_khoe') }}" class="card card-body mb-3 shadow-sm">
+  <form method="GET" action="{{ url_for('suc_khoe.ghi_nhan_suc_khoe') }}" class="card card-body mb-3">
     <div class="row g-2 align-items-end">
       <div class="col-md-5">
-        <label class="form-label fw-semibold">Lớp</label>
+        <label class="form-label">Lớp</label>
         <select name="lop_id" class="form-select">
           {% for l in ds_lop %}
             <option value="{{ l.id }}" {{ 'selected' if lop and l.id == lop.id }}>{{ l.ten_lop }}</option>
@@ -39,21 +34,21 @@
         </select>
       </div>
       <div class="col-md-4">
-        <label class="form-label fw-semibold">Ngày ghi nhận</label>
+        <label class="form-label">Ngày ghi nhận</label>
         <input type="date" name="ngay" class="form-control" value="{{ ngay_chon }}" max="{{ hom_nay }}">
       </div>
       <div class="col-md-3 d-grid"><button type="submit" class="btn btn-primary">Xem danh sách</button></div>
     </div>
   </form>
 
-  <div class="card shadow-sm">
+  <div class="card">
     <div class="table-responsive">
       <table class="table align-middle mb-0">
         <thead class="table-light">
           <tr>
             <th style="width: 48px;">STT</th>
             <th style="min-width: 180px;">Họ tên trẻ</th>
-            <th>Cân nặng (kg) · Nhiệt độ (°C) · Ghi chú · Trạng thái</th>
+            <th>Cân nặng (kg), nhiệt độ (°C), ghi chú</th>
           </tr>
         </thead>
         <tbody>
@@ -62,8 +57,8 @@
             <tr class="{{ 'table-danger' if hs and hs.canh_bao_sot }}">
               <td>{{ loop.index }}</td>
               <td>
-                <div class="fw-semibold">{{ tre.ho_ten }}</div>
-                <small class="text-muted">{{ tre.ten_phu_huynh }} · {{ tre.sdt_phu_huynh }}</small>
+                {{ tre.ho_ten }}<br>
+                <small class="text-muted">{{ tre.ten_phu_huynh }}, {{ tre.sdt_phu_huynh }}</small>
               </td>
               <td>
                 <form method="POST" action="{{ url_for('suc_khoe.ghi_nhan_suc_khoe') }}" class="row g-2 align-items-center m-0">
@@ -80,12 +75,12 @@
                   </div>
                   <div class="col-md-4">
                     <input type="text" name="ghi_chu" maxlength="255" class="form-control form-control-sm"
-                           placeholder="Ghi chú..." value="{{ hs.ghi_chu if hs else '' }}">
+                           placeholder="Ghi chú" value="{{ hs.ghi_chu if hs else '' }}">
                   </div>
                   <div class="col-md-2">
-                    {% if hs and hs.canh_bao_sot %}<span class="badge bg-danger">Sốt · Đã ghi</span>
-                    {% elif hs %}<span class="badge bg-info text-dark">Đã ghi</span>
-                    {% else %}<span class="badge bg-secondary">Chưa ghi</span>{% endif %}
+                    {% if hs and hs.canh_bao_sot %}<span class="text-danger">Sốt</span>
+                    {% elif hs %}Đã ghi
+                    {% else %}<span class="text-muted">Chưa ghi</span>{% endif %}
                   </div>
                   <div class="col-md-2">
                     <button type="submit" class="btn btn-sm {{ 'btn-warning' if hs else 'btn-primary' }} w-100">

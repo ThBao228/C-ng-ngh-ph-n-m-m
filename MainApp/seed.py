@@ -102,7 +102,7 @@ def khoi_tao(reset: bool = False):
         db.create_all()
         if QuyDinh.query.first() is None:
             tao_du_lieu_mau()
-            print("Đã tạo dữ liệu mẫu. Đăng nhập: admin / gv1 / gv2 – mật khẩu 123456")
+            print("Đã tạo dữ liệu mẫu. Tài khoản: admin, gv1, gv2 (mật khẩu 123456)")
         else:
             print("CSDL đã có dữ liệu, bỏ qua. Dùng --reset để tạo lại từ đầu.")
 

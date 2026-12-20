@@ -17,8 +17,8 @@ def thay_doi_quy_dinh():
             kq = dao.uc7_thay_doi_quy_dinh(request.form.get("ma_quy_dinh", ""),
                                            request.form.get("gia_tri_moi", ""), current_user.id)
             qd = kq["quy_dinh"]
-            flash(f"Đã cập nhật '{qd.ten_quy_dinh}': {dinh_dang_so(kq['lich_su'].gia_tri_cu)} → {dinh_dang_so(qd.gia_tri)} {qd.don_vi}. "
-                  f"Quy định mới áp dụng cho các hoá đơn / danh sách lập từ bây giờ.", "success")
+            flash(f"Đã cập nhật {qd.ten_quy_dinh} từ {dinh_dang_so(kq['lich_su'].gia_tri_cu)} "
+                  f"thành {dinh_dang_so(qd.gia_tri)} {qd.don_vi}.", "success")
         except ValueError as ex:
             db.session.rollback()
             flash(str(ex), "danger")
